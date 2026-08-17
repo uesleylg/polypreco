@@ -28,6 +28,7 @@
     --accent-mid: #f5a524;
     --accent-hot: #f43f5e;
     --accent-live: #34d399;
+    --accent-own: #c084fc;
     --accent-alert-bg: rgba(244, 63, 94, 0.12);
     --accent-alert-border: rgba(244, 63, 94, 0.4);
     --font-display: "Fraunces", Georgia, serif;
@@ -1108,6 +1109,96 @@
   .row .model-tag .val-model { color: var(--accent-mid); }
   .row .model-tag .val-market { color: var(--accent-cold); }
   .row .model-tag .val-avg { color: var(--accent-live); }
+  .row .model-tag .val-own { color: var(--accent-own); }
+
+  /* ---------------------------------------------------------------------
+     NOSSO MODELO — persistência histórica (KMIA), porta de
+     previsao_hoje_faixas.py. Reusa a estrutura visual do painel .weather
+     (mesmos .weather-card, .bucket-prob-row etc.) e acrescenta um gráfico
+     canvas comparando hoje x ontem, mais os selos de faixa principal/hedge.
+     --------------------------------------------------------------------- */
+  .own-model-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 16px;
+  }
+  .own-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid var(--hairline);
+  }
+  .own-badge .own-badge-tag {
+    font-family: var(--font-body);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .own-badge.primary {
+    background: rgba(192, 132, 252, 0.12);
+    border-color: rgba(192, 132, 252, 0.4);
+    color: var(--accent-own);
+  }
+  .own-badge.hedge {
+    background: rgba(138, 148, 171, 0.08);
+    color: var(--text-secondary);
+  }
+
+  .own-model-chart-wrap {
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 10px 8px 6px;
+    margin-bottom: 16px;
+  }
+  .own-model-chart-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 220px;
+  }
+  .own-model-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    justify-content: center;
+    padding: 8px 4px 2px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-secondary);
+  }
+  .own-model-chart-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .own-model-chart-legend .swatch {
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  .own-model-detail-list {
+    border-top: 1px dashed var(--hairline);
+    padding-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px 14px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+  }
+  .own-model-detail-list b { color: var(--text-primary); font-weight: 600; }
+  .own-model-detail-list .neg { color: var(--accent-cold); }
+  .own-model-detail-list .pos { color: var(--accent-hot); }
 
   footer.disclaimer {
     margin-top: 30px;
@@ -1202,6 +1293,10 @@
 
     .weather-current .temp { font-size: 1.9rem; }
     .weather-current .meta { flex-basis: 100%; }
+
+    .own-model-chart-wrap canvas { height: 170px; }
+    .own-model-badges { gap: 6px; }
+    .own-badge { padding: 5px 10px; font-size: 0.74rem; }
   }
 
   @media (max-width: 380px) {
@@ -1392,6 +1487,42 @@
     </div>
 
     <p class="weather-updated" id="weatherUpdated"></p>
+  </div>
+
+  <div class="weather" id="ownModelSection">
+    <div class="weather-head">
+      <h2>Nosso modelo (persistência histórica) — KMIA</h2>
+      <div class="weather-controls">
+        <button type="button" class="btn-ghost" id="refreshOwnModelBtn">atualizar</button>
+      </div>
+    </div>
+    <p class="weather-sub">
+      Baseline ponderado dos últimos dias + viés + ajuste de nuvem/vento + tendência +
+      extrapolação por parábola, com confiança crescente no que já foi observado
+      conforme a hora avança. Só vale para Miami (KMIA) — é o mesmo modelo validado
+      nas simulações de backtest, não um modelo meteorológico numérico de verdade.
+    </p>
+
+    <div class="weather-current" id="ownModelCurrent">
+      <span class="temp na">—</span>
+      <span class="meta">carregando…</span>
+    </div>
+
+    <div class="own-model-badges" id="ownModelBadges"></div>
+
+    <div class="own-model-chart-wrap">
+      <canvas id="ownModelCanvas"></canvas>
+      <div class="own-model-chart-legend" id="ownModelLegend"></div>
+    </div>
+
+    <div class="weather-combined">
+      <h3>Probabilidade estimada por faixa (nosso modelo)</h3>
+      <div id="ownModelBuckets"></div>
+    </div>
+
+    <div class="own-model-detail-list" id="ownModelDetails"></div>
+
+    <p class="weather-updated" id="ownModelUpdated"></p>
   </div>
   </div>
 
@@ -1601,6 +1732,602 @@
   // exibido como se fosse.
   const TYPICAL_PEAK_HOUR = { max: 15, min: 6 };
   const EXTREME_CUTOFF_HOUR = { max: 17, min: 8 };
+
+  // ==========================================================================
+  // "NOSSO MODELO" -- porta de previsao_hoje_faixas.py (persistência
+  // histórica). Usa a Weather Company API (api.weather.com), fixo em
+  // Miami/KMIA -- é o modelo validado nas simulações de backtest, não um
+  // modelo meteorológico numérico. Se o navegador bloquear a chamada por
+  // CORS (comum em APIs comerciais que não liberam acesso direto do
+  // browser), o painel mostra uma mensagem de erro clara em vez de quebrar
+  // o resto da página.
+  // ==========================================================================
+  const TWC_API_KEY = "f6d2efe5720d47ea92efe5720df7eaa8";
+  const TWC_LOCATION_ID = "KMIA:9:US";
+  const TWC_UNITS = "e";
+  const TWC_TZ = "America/New_York";
+  const TWC_N_DIAS_HISTORICO = 3;
+  const TWC_DECAIMENTO_PESO = 0.6;
+  const TWC_LARGURA_FAIXA = 2;
+  const TWC_DIRECOES_MARITIMAS = new Set(["E", "ENE", "ESE", "SE", "SSE"]);
+  const TWC_INDICE_NUVENS = { CLR: 0, SKC: 0, FEW: 1, SCT: 2, BKN: 3, OVC: 4, VV: 4 };
+  const TWC_INICIO_CONFIANCA_OBSERVADO = 12;
+  const TWC_FIM_CONFIANCA_OBSERVADO = 18;
+  const TWC_SIGMA_ERRO = 1.8; // desvio típico do modelo (°F), calibrado pelo backtest histórico
+
+  function twcHistUrl(dateStr) {
+    return `https://api.weather.com/v1/location/${TWC_LOCATION_ID}/observations/historical.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}&startDate=${dateStr}&endDate=${dateStr}`;
+  }
+  function twcCurrentUrl() {
+    return `https://api.weather.com/v1/location/${TWC_LOCATION_ID}/observations/current.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}`;
+  }
+  function twcTimeseriesUrl(hours) {
+    return `https://api.weather.com/v1/location/${TWC_LOCATION_ID}/observations/timeseries.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}&hours=${hours}`;
+  }
+
+  async function twcFetchHistorico(dateStr) {
+    const resp = await fetch(twcHistUrl(dateStr));
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    return data.observations || [];
+  }
+
+  function twcNormalizeObs(bruto) {
+    if (!bruto) return null;
+    const bloco = bruto.imperial || bruto.metric || {};
+    const horario = bruto.valid_time_gmt ?? bruto.obs_time;
+    const temp = bruto.temp ?? bloco.temp;
+    const wspd = bruto.wspd ?? bloco.wspd;
+    if (horario === undefined || horario === null || temp === undefined || temp === null) return null;
+    return { valid_time_gmt: horario, temp, clds: bruto.clds, wspd: wspd ?? null, wdir_cardinal: bruto.wdir_cardinal ?? null };
+  }
+
+  async function twcFetchRecentes(hours) {
+    const resp = await fetch(twcTimeseriesUrl(hours));
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    const brutos = data.observations;
+    if (!Array.isArray(brutos)) return [];
+    return brutos.map(twcNormalizeObs).filter(Boolean);
+  }
+
+  async function twcFetchAtual() {
+    const resp = await fetch(twcCurrentUrl());
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    let bruto = null;
+    if (data.observation && typeof data.observation === "object") bruto = data.observation;
+    else if (Array.isArray(data.observations) && data.observations.length) bruto = data.observations[data.observations.length - 1];
+    else if (data.temp !== undefined || data.imperial !== undefined) bruto = data;
+    return bruto ? twcNormalizeObs(bruto) : null;
+  }
+
+  function twcHoraDecimal(tsSeconds) {
+    const date = new Date(tsSeconds * 1000);
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: TWC_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(date);
+    const map = {};
+    parts.forEach((p) => { map[p.type] = p.value; });
+    return { hora: parseInt(map.hour, 10) + parseInt(map.minute, 10) / 60, date };
+  }
+
+  function twcParaSerieCompleta(observations) {
+    const serie = [];
+    for (const o of observations) {
+      if (o.temp === undefined || o.temp === null) continue;
+      const { hora, date } = twcHoraDecimal(o.valid_time_gmt);
+      serie.push({
+        hora, temp: o.temp,
+        nuvem_idx: Object.prototype.hasOwnProperty.call(TWC_INDICE_NUVENS, o.clds) ? TWC_INDICE_NUVENS[o.clds] : null,
+        wspd: o.wspd ?? null, wdir_cardinal: o.wdir_cardinal ?? null, dt: date,
+      });
+    }
+    serie.sort((a, b) => a.hora - b.hora);
+    return serie;
+  }
+
+  function twcMaisProximo(serie, horaAlvo, campo) {
+    let melhor = null, melhorDist = Infinity;
+    for (const p of serie) {
+      if (p[campo] === null || p[campo] === undefined) continue;
+      const d = Math.abs(p.hora - horaAlvo);
+      if (d < melhorDist) { melhor = p[campo]; melhorDist = d; }
+    }
+    return melhor;
+  }
+
+  function twcCalcularBias(serieRef, serieHoje) {
+    const diffs = [];
+    for (const p of serieHoje) {
+      const t = twcMaisProximo(serieRef, p.hora, "temp");
+      if (t !== null) diffs.push(p.temp - t);
+    }
+    if (!diffs.length) return 0;
+    return diffs.reduce((a, b) => a + b, 0) / diffs.length;
+  }
+
+  function twcCalcularAjusteNuvens(serieRef, serieHoje) {
+    const diffs = [];
+    for (const p of serieHoje) {
+      if (p.nuvem_idx === null || p.nuvem_idx === undefined) continue;
+      const ref = twcMaisProximo(serieRef, p.hora, "nuvem_idx");
+      if (ref !== null) diffs.push(p.nuvem_idx - ref);
+    }
+    if (!diffs.length) return 0;
+    const media = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+    return Math.max(-5, Math.min(5, -1.5 * media));
+  }
+
+  function twcCalcularAjusteVento(serieRef, serieHoje) {
+    const diffs = [];
+    for (const p of serieHoje) {
+      if (p.wspd === null || p.wspd === undefined || !TWC_DIRECOES_MARITIMAS.has(p.wdir_cardinal)) continue;
+      const ref = twcMaisProximo(serieRef, p.hora, "wspd");
+      if (ref !== null) diffs.push(p.wspd - ref);
+    }
+    if (!diffs.length) return 0;
+    const media = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+    return Math.max(-3, Math.min(3, -0.15 * media));
+  }
+
+  function twcResolverSistema3x3(A, B) {
+    const M = A.map((row, i) => [...row, B[i]]);
+    const n = 3;
+    for (let i = 0; i < n; i++) {
+      let pivot = i;
+      for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[pivot][i])) pivot = r;
+      if (Math.abs(M[pivot][i]) < 1e-9) return null;
+      [M[i], M[pivot]] = [M[pivot], M[i]];
+      for (let r = i + 1; r < n; r++) {
+        const fator = M[r][i] / M[i][i];
+        for (let c = i; c <= n; c++) M[r][c] -= fator * M[i][c];
+      }
+    }
+    const x = [0, 0, 0];
+    for (let i = n - 1; i >= 0; i--) {
+      let soma = M[i][n];
+      for (let j = i + 1; j < n; j++) soma -= M[i][j] * x[j];
+      x[i] = soma / M[i][i];
+    }
+    return x;
+  }
+
+  function twcExtrapolarParabola(serieHoje) {
+    const pontos = serieHoje.map((p) => [p.hora, p.temp]);
+    if (pontos.length < 4) return null;
+    const xs = pontos.map((p) => p[0]), ys = pontos.map((p) => p[1]);
+    const n = xs.length;
+    const sx = xs.reduce((a, b) => a + b, 0);
+    const sx2 = xs.reduce((a, x) => a + x * x, 0);
+    const sx3 = xs.reduce((a, x) => a + x ** 3, 0);
+    const sx4 = xs.reduce((a, x) => a + x ** 4, 0);
+    const sy = ys.reduce((a, b) => a + b, 0);
+    const sxy = xs.reduce((a, x, i) => a + x * ys[i], 0);
+    const sx2y = xs.reduce((a, x, i) => a + x * x * ys[i], 0);
+    const coef = twcResolverSistema3x3([[sx4, sx3, sx2], [sx3, sx2, sx], [sx2, sx, n]], [sx2y, sxy, sy]);
+    if (!coef) return null;
+    const [a, b, c] = coef;
+    if (a >= 0) return null;
+    const verticeX = -b / (2 * a);
+    if (!(verticeX >= 9 && verticeX <= 19)) return null;
+    return a * verticeX * verticeX + b * verticeX + c;
+  }
+
+  function twcDateStr(agora, kDiasAtras) {
+    const d = new Date(agora.getTime() - kDiasAtras * 86400000);
+    return d.toLocaleDateString("en-CA", { timeZone: TWC_TZ }).replace(/-/g, "");
+  }
+
+  async function twcBuscarDiasAnteriores(n, agora) {
+    const resultado = [];
+    for (let k = n; k >= 1; k--) {
+      const dateStr = twcDateStr(agora, k);
+      let obs = [];
+      try { obs = await twcFetchHistorico(dateStr); } catch (err) { console.error(`Falha ao buscar histórico TWC ${dateStr}:`, err); }
+      resultado.push({ dias_atras: k, serie: twcParaSerieCompleta(obs) });
+    }
+    return resultado;
+  }
+
+  function twcCalcularPesosDias(dias, decaimento) {
+    const brutos = {};
+    let soma = 0;
+    for (const d of dias) {
+      if (!d.serie.length) continue;
+      const w = Math.pow(decaimento, d.dias_atras - 1);
+      brutos[d.dias_atras] = w;
+      soma += w;
+    }
+    if (soma === 0) return {};
+    const pesos = {};
+    for (const k in brutos) pesos[k] = brutos[k] / soma;
+    return pesos;
+  }
+
+  function twcCalcularTendencia(dias) {
+    const pontos = [];
+    for (const d of dias) {
+      if (!d.serie.length) continue;
+      pontos.push([-d.dias_atras, Math.max(...d.serie.map((p) => p.temp))]);
+    }
+    if (pontos.length < 2) return 0;
+    const xs = pontos.map((p) => p[0]), ys = pontos.map((p) => p[1]);
+    const n = xs.length;
+    const sx = xs.reduce((a, b) => a + b, 0), sy = ys.reduce((a, b) => a + b, 0);
+    const sxy = xs.reduce((a, x, i) => a + x * ys[i], 0);
+    const sx2 = xs.reduce((a, x) => a + x * x, 0);
+    const denom = n * sx2 - sx * sx;
+    if (denom === 0) return 0;
+    return (n * sxy - sx * sy) / denom;
+  }
+
+  function twcFaixaDe(temp, largura) {
+    largura = largura || TWC_LARGURA_FAIXA;
+    const t = Math.round(temp);
+    const base = t - (((t % largura) + largura) % largura);
+    return `${base}-${base + largura - 1}°F`;
+  }
+
+  function twcFaixaVizinhaMaisProvavel(previsto, largura) {
+    largura = largura || TWC_LARGURA_FAIXA;
+    const t = Math.round(previsto);
+    const base = t - (((t % largura) + largura) % largura);
+    const fracao = (previsto - base) / largura;
+    const vizinhaBase = fracao >= 0.5 ? base + largura : base - largura;
+    return `${vizinhaBase}-${vizinhaBase + largura - 1}°F`;
+  }
+
+  // Função erro (erf) via aproximação de Abramowitz & Stegun -- usada pra
+  // montar uma distribuição normal em torno da estimativa (sigma calibrado
+  // pelo erro histórico do backtest), e daí estimar a probabilidade de a
+  // máxima cair em cada faixa de 2°F, do mesmo jeito que o painel de clima
+  // já faz com os modelos meteorológicos.
+  function erf(x) {
+    const sign = x < 0 ? -1 : 1;
+    x = Math.abs(x);
+    const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
+    const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+    const t = 1 / (1 + p * x);
+    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+    return sign * y;
+  }
+  function normalCdf(x, mean, sigma) {
+    return 0.5 * (1 + erf((x - mean) / (sigma * Math.SQRT2)));
+  }
+  function twcProbabilidadeFaixa(estimativa, low, high, sigma) {
+    return normalCdf(high + 0.5, estimativa, sigma) - normalCdf(low - 0.5, estimativa, sigma);
+  }
+
+  async function twcPrever(agora) {
+    const hojeStr = twcDateStr(agora, 0);
+    const { hora: horaAtual } = twcHoraDecimal(Math.floor(agora.getTime() / 1000));
+
+    const dias = await twcBuscarDiasAnteriores(TWC_N_DIAS_HISTORICO, agora);
+    const serieOntem = (dias.find((d) => d.dias_atras === 1) || { serie: [] }).serie;
+
+    let obsHoje = [];
+    try { obsHoje = await twcFetchHistorico(hojeStr); } catch (err) { console.error("Falha ao buscar histórico de hoje TWC:", err); }
+
+    let recentes = [];
+    try { recentes = await twcFetchRecentes(8); } catch (err) { console.error("Falha ao buscar timeseries TWC:", err); }
+    const existentes = new Set(obsHoje.map((o) => o.valid_time_gmt));
+    let novas = recentes.filter((o) => !existentes.has(o.valid_time_gmt));
+    if (!recentes.length) {
+      let atual = null;
+      try { atual = await twcFetchAtual(); } catch (err) { console.error("Falha ao buscar condição atual TWC:", err); }
+      if (atual && !existentes.has(atual.valid_time_gmt)) novas = [atual];
+    }
+    obsHoje = obsHoje.concat(novas);
+
+    const serieHojeCompleta = twcParaSerieCompleta(obsHoje);
+    const serieHoje = serieHojeCompleta.filter((p) => p.hora <= horaAtual);
+
+    const pesosDias = twcCalcularPesosDias(dias, TWC_DECAIMENTO_PESO);
+    if (!Object.keys(pesosDias).length || !serieHoje.length) return null;
+
+    const maxJaObservado = Math.max(...serieHoje.map((p) => p.temp));
+
+    let baselineMax = 0;
+    for (const d of dias) {
+      if (!d.serie.length) continue;
+      baselineMax += pesosDias[d.dias_atras] * Math.max(...d.serie.map((p) => p.temp));
+    }
+
+    let biasP = 0, nuvP = 0, ventoP = 0;
+    for (const d of dias) {
+      if (!d.serie.length) continue;
+      const peso = pesosDias[d.dias_atras];
+      biasP += peso * twcCalcularBias(d.serie, serieHoje);
+      nuvP += peso * twcCalcularAjusteNuvens(d.serie, serieHoje);
+      ventoP += peso * twcCalcularAjusteVento(d.serie, serieHoje);
+    }
+
+    const tendencia = Math.max(-4, Math.min(4, twcCalcularTendencia(dias)));
+    let estimativaModelo = baselineMax + biasP + nuvP + ventoP + tendencia;
+
+    const parabola = twcExtrapolarParabola(serieHoje);
+    if (parabola !== null) estimativaModelo = (estimativaModelo + parabola) / 2;
+
+    let pesoObservado;
+    if (horaAtual <= TWC_INICIO_CONFIANCA_OBSERVADO) pesoObservado = 0;
+    else if (horaAtual >= TWC_FIM_CONFIANCA_OBSERVADO) pesoObservado = 0.95;
+    else pesoObservado = 0.95 * ((horaAtual - TWC_INICIO_CONFIANCA_OBSERVADO) / (TWC_FIM_CONFIANCA_OBSERVADO - TWC_INICIO_CONFIANCA_OBSERVADO));
+
+    let estimativa = pesoObservado * maxJaObservado + (1 - pesoObservado) * estimativaModelo;
+    estimativa = Math.max(estimativa, maxJaObservado);
+
+    return {
+      estimativa, serieOntem, serieHoje, horaAtual,
+      detalhes: { baselineMax, biasP, nuvP, ventoP, tendencia, parabola, pesoObservado, maxJaObservado },
+    };
+  }
+
+  // ---------------------------------------------------------------------
+  // RENDER — "Nosso modelo": badges de faixa, gráfico canvas, cross-ref
+  // ---------------------------------------------------------------------
+  let ownModel = null; // último resultado de twcPrever(), guardado pra redesenhar no resize e cruzar com a escada
+
+  const elOwn = {
+    section: document.getElementById("ownModelSection"),
+    current: document.getElementById("ownModelCurrent"),
+    badges: document.getElementById("ownModelBadges"),
+    canvas: document.getElementById("ownModelCanvas"),
+    legend: document.getElementById("ownModelLegend"),
+    buckets: document.getElementById("ownModelBuckets"),
+    details: document.getElementById("ownModelDetails"),
+    updated: document.getElementById("ownModelUpdated"),
+    refreshBtn: document.getElementById("refreshOwnModelBtn"),
+  };
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function drawOwnModelChart() {
+    if (!ownModel || !elOwn.canvas) return;
+    const canvas = elOwn.canvas;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(rect.width, 260);
+    const h = Math.max(rect.height, 160);
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const { serieOntem, serieHoje, estimativa } = ownModel;
+    const padL = 34, padR = 10, padT = 12, padB = 22;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const todosTemps = [...serieOntem.map((p) => p.temp), ...serieHoje.map((p) => p.temp), estimativa];
+    if (!todosTemps.length) return;
+    let tMin = Math.min(...todosTemps) - 2;
+    let tMax = Math.max(...todosTemps) + 2;
+    if (tMax - tMin < 6) { const mid = (tMax + tMin) / 2; tMin = mid - 3; tMax = mid + 3; }
+
+    const xOf = (hora) => padL + (hora / 24) * plotW;
+    const yOf = (temp) => padT + (1 - (temp - tMin) / (tMax - tMin)) * plotH;
+
+    const corHairline = cssVar("--hairline") || "#22304a";
+    const corFaint = cssVar("--text-faint") || "#5a6480";
+    const corSecondary = cssVar("--text-secondary") || "#8a94ab";
+    const corOntem = corFaint;
+    const corHoje = cssVar("--accent-hot") || "#f43f5e";
+    const corEstimativa = cssVar("--accent-cold") || "#4c8dff";
+    const fontMono = "10px 'IBM Plex Mono', monospace";
+
+    // grade horizontal (temperatura) -- 4 linhas guia
+    ctx.strokeStyle = corHairline;
+    ctx.lineWidth = 1;
+    ctx.font = fontMono;
+    ctx.fillStyle = corFaint;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const nLinhas = 4;
+    for (let i = 0; i <= nLinhas; i++) {
+      const temp = tMin + (i / nLinhas) * (tMax - tMin);
+      const y = yOf(temp);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+      ctx.fillText(`${Math.round(temp)}°`, padL - 6, y);
+    }
+
+    // eixo x (horas) -- marca de 4 em 4h
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let hh = 0; hh <= 24; hh += 4) {
+      const x = xOf(hh);
+      ctx.fillText(String(hh), x, h - padB + 5);
+    }
+
+    // linha da estimativa (pontilhada, horizontal)
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = corEstimativa;
+    ctx.lineWidth = 1.4;
+    const yEst = yOf(estimativa);
+    ctx.beginPath();
+    ctx.moveTo(padL, yEst);
+    ctx.lineTo(w - padR, yEst);
+    ctx.stroke();
+    ctx.restore();
+
+    function drawSeries(serie, cor, dashed, larguraLinha) {
+      if (!serie.length) return;
+      ctx.save();
+      ctx.strokeStyle = cor;
+      ctx.fillStyle = cor;
+      ctx.lineWidth = larguraLinha;
+      if (dashed) ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      serie.forEach((p, i) => {
+        const x = xOf(p.hora), y = yOf(p.temp);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const p of serie) {
+        ctx.beginPath();
+        ctx.arc(xOf(p.hora), yOf(p.temp), dashed ? 1.6 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawSeries(serieOntem, corOntem, true, 1.4);
+    drawSeries(serieHoje, corHoje, false, 2.2);
+
+    // destaque do último ponto de hoje
+    if (serieHoje.length) {
+      const ultimo = serieHoje[serieHoje.length - 1];
+      const x = xOf(ultimo.hora), y = yOf(ultimo.temp);
+      ctx.save();
+      ctx.fillStyle = corHoje;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "11px 'IBM Plex Mono', monospace";
+      ctx.textAlign = x > w - 60 ? "right" : "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(`${ultimo.temp}°F agora`, x + (x > w - 60 ? -8 : 8), y - 6);
+      ctx.restore();
+    }
+
+    // moldura sutil
+    ctx.strokeStyle = corHairline;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, plotW, plotH);
+
+    // legenda (fora do canvas, em HTML, pra ficar acessível/selecionável)
+    if (elOwn.legend) {
+      elOwn.legend.innerHTML = `
+        <span><span class="swatch" style="background:${corOntem};"></span>Ontem</span>
+        <span><span class="swatch" style="background:${corHoje};"></span>Hoje</span>
+        <span><span class="swatch" style="background:${corEstimativa}; height:2px;"></span>Estimativa: ${estimativa.toFixed(1)}°F</span>
+      `;
+    }
+  }
+
+  window.addEventListener("resize", () => { if (ownModel) drawOwnModelChart(); });
+
+  function renderOwnModelBuckets() {
+    if (!elOwn.buckets) return;
+    if (!ownModel) {
+      elOwn.buckets.innerHTML = `<p class="range-note">Carregando…</p>`;
+      return;
+    }
+    const { estimativa } = ownModel;
+    const rows = Object.entries(state);
+    if (!rows.length) {
+      // sem mercado conectado -- mostra uma distribuição genérica em torno da estimativa
+      const base = Math.round(estimativa) - (Math.round(estimativa) % TWC_LARGURA_FAIXA);
+      const faixasGenericas = [-2, 0, 2].map((offset) => {
+        const low = base + offset, high = low + TWC_LARGURA_FAIXA - 1;
+        return { label: `${low}-${high}°F`, prob: twcProbabilidadeFaixa(estimativa, low, high, TWC_SIGMA_ERRO) };
+      });
+      elOwn.buckets.innerHTML = faixasGenericas.map(({ label, prob }) => `
+        <div class="bucket-prob-row">
+          <span class="bp-label">${label}</span>
+          <div class="bp-track"><div class="bp-fill" style="width:${Math.min(prob * 100, 100)}%; background:var(--accent-own);"></div></div>
+          <span class="bp-value">${(prob * 100).toFixed(1)}%</span>
+        </div>
+      `).join("") + `<p class="range-note">Conecte um mercado acima pra cruzar com as faixas reais do Polymarket.</p>`;
+      return;
+    }
+    const withProb = rows
+      .map(([tokenId, row]) => ({
+        row,
+        prob: (row.bounds.low !== null)
+          ? twcProbabilidadeFaixa(estimativa, row.bounds.low, row.bounds.high ?? (row.bounds.low + 100), TWC_SIGMA_ERRO)
+          : null,
+      }))
+      .filter((r) => r.prob !== null)
+      .sort((a, b) => b.prob - a.prob);
+    if (!withProb.length) {
+      elOwn.buckets.innerHTML = `<p class="range-note">Não consegui casar as faixas do mercado conectado com este modelo.</p>`;
+      return;
+    }
+    elOwn.buckets.innerHTML = withProb.slice(0, 6).map(({ row, prob }) => `
+      <div class="bucket-prob-row">
+        <span class="bp-label">${row.label}</span>
+        <div class="bp-track"><div class="bp-fill" style="width:${Math.min(prob * 100, 100)}%; background:var(--accent-own);"></div></div>
+        <span class="bp-value">${(prob * 100).toFixed(1)}%</span>
+      </div>
+    `).join("");
+  }
+
+  function refreshOwnModelCrossReference() {
+    renderOwnModelBuckets();
+    if (!ownModel) return;
+    for (const tokenId of Object.keys(state)) updateRowStatsTag(tokenId);
+  }
+
+  function renderOwnModel() {
+    if (!ownModel) return;
+    const { estimativa, detalhes, serieOntem } = ownModel;
+
+    elOwn.current.innerHTML = `
+      <span class="temp">${estimativa.toFixed(1)}<span class="unit">°F</span></span>
+      <span class="meta">estimativa da máxima de hoje · máx. já observada: ${detalhes.maxJaObservado.toFixed(0)}°F
+      ${serieOntem.length ? ` · máx. de ontem: ${Math.max(...serieOntem.map((p) => p.temp)).toFixed(0)}°F` : ""}</span>
+    `;
+
+    const faixa1 = twcFaixaDe(estimativa);
+    const faixa2 = twcFaixaVizinhaMaisProvavel(estimativa);
+    elOwn.badges.innerHTML = `
+      <span class="own-badge primary"><span class="own-badge-tag">principal</span>${faixa1}</span>
+      <span class="own-badge hedge"><span class="own-badge-tag">hedge</span>${faixa2}</span>
+    `;
+
+    const fmtSigned = (v) => `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(1)}°F</span>`;
+    elOwn.details.innerHTML = `
+      <div>Baseline ponderado<br><b>${detalhes.baselineMax.toFixed(1)}°F</b></div>
+      <div>Viés<br>${fmtSigned(detalhes.biasP)}</div>
+      <div>Nuvens<br>${fmtSigned(detalhes.nuvP)}</div>
+      <div>Vento<br>${fmtSigned(detalhes.ventoP)}</div>
+      <div>Tendência<br>${fmtSigned(detalhes.tendencia)}/dia</div>
+      <div>Peso no observado<br><b>${(detalhes.pesoObservado * 100).toFixed(0)}%</b></div>
+    `;
+
+    drawOwnModelChart();
+    refreshOwnModelCrossReference();
+  }
+
+  let ownModelLoading = false;
+  async function loadOwnModel() {
+    if (ownModelLoading) return;
+    ownModelLoading = true;
+    if (elOwn.refreshBtn) { elOwn.refreshBtn.disabled = true; elOwn.refreshBtn.textContent = "carregando…"; }
+    elOwn.updated.textContent = "buscando histórico, condição atual e tendência…";
+    try {
+      const agora = new Date();
+      const resultado = await twcPrever(agora);
+      if (!resultado) {
+        elOwn.current.innerHTML = `<span class="temp na">—</span><span class="meta">dados insuficientes pra prever ainda hoje</span>`;
+        elOwn.updated.textContent = "Sem dados suficientes de hoje pra calcular uma estimativa.";
+        return;
+      }
+      ownModel = resultado;
+      renderOwnModel();
+      elOwn.updated.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")} · estação ${TWC_LOCATION_ID}`;
+    } catch (err) {
+      console.error("Falha ao carregar o nosso modelo:", err);
+      elOwn.updated.textContent =
+        `Não consegui buscar os dados da Weather Company API (${err.message}). ` +
+        `Se for erro de CORS no console do navegador, essa API pode não liberar acesso direto do browser -- ` +
+        `nesse caso, rode o script Python (previsao_hoje_faixas.py) em vez deste painel.`;
+    } finally {
+      ownModelLoading = false;
+      if (elOwn.refreshBtn) { elOwn.refreshBtn.disabled = false; elOwn.refreshBtn.textContent = "atualizar"; }
+    }
+  }
+
+  if (elOwn.refreshBtn) elOwn.refreshBtn.addEventListener("click", loadOwnModel);
 
   // ==========================================================================
   // ELEMENTOS DA PÁGINA
@@ -2598,9 +3325,13 @@
       ? row.bestAsk
       : (row.lastTrade !== null && row.lastTrade !== undefined ? row.lastTrade : null);
     const marketProb = marketRaw !== null ? Math.min(Math.max(marketRaw, 0), 1) : null;
+    const ownProb = (typeof ownModel !== "undefined" && ownModel && row.bounds.low !== null)
+      ? twcProbabilidadeFaixa(ownModel.estimativa, row.bounds.low, row.bounds.high ?? (row.bounds.low + 100), TWC_SIGMA_ERRO)
+      : null;
 
     const parts = [];
     if (modelProb !== null) parts.push(`modelo: <span class="val val-model">${(modelProb * 100).toFixed(1)}%</span>`);
+    if (ownProb !== null) parts.push(`próprio: <span class="val val-own">${(ownProb * 100).toFixed(1)}%</span>`);
     if (marketProb !== null) parts.push(`mercado: <span class="val val-market">${(marketProb * 100).toFixed(1)}%</span>`);
     if (modelProb !== null && marketProb !== null) {
       const avg = (modelProb + marketProb) / 2;
@@ -3095,6 +3826,7 @@
     renderSkeleton();
     renderArbitrage();
     refreshWeatherCrossReference(); // se o clima já carregou, cruza na hora
+    refreshOwnModelCrossReference(); // idem para o nosso modelo de persistência
 
     intentionalClose = false;
     el.connectBtn.disabled = true;
@@ -3177,6 +3909,7 @@
   renderCityClocks();
   setInterval(renderCityClocks, 1000); // hora local de cada cidade, sempre em dia
   loadWeather(dayOffset);
+  loadOwnModel();
   connectWithSlug(el.slugInput.value);
 })();
 </script>
