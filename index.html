@@ -8,14 +8,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* =========================================================================
-     TOKENS DE DESIGN
-     Paleta "céu noturno" (a market de temperatura é sobre o céu de Miami):
-     fundo azul-índigo profundo, texto quase-branco frio, e um gradiente
-     "frio -> quente" (azul -> âmbar -> coral) que é usado tanto pra colorir
-     cada faixa de temperatura quanto pra preencher a barra de probabilidade
-     dela -- a cor identifica a faixa, a largura da barra é o preço/ask.
-     ========================================================================= */
   :root {
     --bg-canvas: #0a0f1c;
     --bg-panel: #10182a;
@@ -36,1269 +28,256 @@
     --font-mono: "IBM Plex Mono", "Consolas", monospace;
     --radius: 10px;
   }
-
   * { box-sizing: border-box; }
-
-  /* -----------------------------------------------------------------------
-     SCROLLBAR CUSTOMIZADA -- fina, discreta, casando com o tema escuro em
-     vez da barra cinza padrão do sistema. Aplica em qualquer área rolável
-     da página (o body inteiro, a coluna esquerda "sticky" no desktop
-     grande, e a textarea do modo manual). Firefox usa as propriedades
-     scrollbar-width/scrollbar-color; navegadores baseados em WebKit/Blink
-     (Chrome, Edge, Safari) usam os pseudo-elementos ::-webkit-scrollbar-*.
-     ----------------------------------------------------------------------- */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--hairline) transparent;
-  }
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background-color: var(--hairline);
-    border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: padding-box;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: var(--text-faint);
-  }
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.001ms !important;
-      transition-duration: 0.001ms !important;
-    }
-  }
-
-  html, body {
-    margin: 0;
-    background: var(--bg-canvas);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    min-height: 100vh;
-  }
-
-  /* fundo com um leve glow atmosférico, sutil, não decorativo demais */
-  body {
-    background-image:
-      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(76, 141, 255, 0.10), transparent 60%),
-      radial-gradient(ellipse 900px 500px at 90% 0%, rgba(244, 63, 94, 0.08), transparent 60%);
-    background-attachment: fixed;
-  }
-
-  .wrap {
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 28px 20px 80px;
-  }
-
-  /* ---------------------------------------------------------------------
-     HEADER
-     --------------------------------------------------------------------- */
-  header.top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
+  * { scrollbar-width: thin; scrollbar-color: var(--hairline) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background-color: var(--hairline); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--text-faint); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; } }
+  html, body { margin: 0; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-body); min-height: 100vh; }
+  body { background-image: radial-gradient(ellipse 900px 500px at 15% -10%, rgba(76, 141, 255, 0.10), transparent 60%), radial-gradient(ellipse 900px 500px at 90% 0%, rgba(244, 63, 94, 0.08), transparent 60%); background-attachment: fixed; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 28px 20px 80px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
   .brand svg { flex: none; }
-
-  .brand-text {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 1.05rem;
-    letter-spacing: 0.01em;
-  }
-
-  .brand-text small {
-    display: block;
-    font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 0.68rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-    margin-top: 1px;
-  }
-
-  .status-pill {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--bg-panel);
-    border: 1px solid var(--hairline);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--text-secondary);
-    white-space: nowrap;
-    flex: none;
-  }
-
-  .status-dot {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--text-faint);
-    flex: none;
-  }
-  .status-dot.live {
-    background: var(--accent-live);
-    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
-    animation: pulse 1.8s ease-out infinite;
-  }
+  .brand-text { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; letter-spacing: 0.01em; }
+  .brand-text small { display: block; font-family: var(--font-body); font-weight: 500; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); margin-top: 1px; }
+  .status-pill { display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--bg-panel); border: 1px solid var(--hairline); font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap; flex: none; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); flex: none; }
+  .status-dot.live { background: var(--accent-live); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); animation: pulse 1.8s ease-out infinite; }
   .status-dot.warn { background: var(--accent-mid); }
   .status-dot.down { background: var(--accent-hot); }
-
-  @keyframes pulse {
-    0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
-    70%  { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
-  }
-
-  /* ---------------------------------------------------------------------
-     HERO / INTRO
-     --------------------------------------------------------------------- */
-  .hero h1 {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: clamp(1.6rem, 4.6vw, 2.35rem);
-    line-height: 1.15;
-    margin: 0 0 8px;
-    letter-spacing: -0.01em;
-  }
-  .hero h1 em {
-    font-style: normal;
-    background: linear-gradient(90deg, var(--accent-cold), var(--accent-mid) 55%, var(--accent-hot));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .hero p {
-    color: var(--text-secondary);
-    font-size: 0.95rem;
-    line-height: 1.55;
-    max-width: 56ch;
-    margin: 0 0 24px;
-  }
-
-  /* ---------------------------------------------------------------------
-     FORMULÁRIO DE CONEXÃO
-     --------------------------------------------------------------------- */
-  .panel {
-    background: var(--bg-panel);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
-    padding: 16px;
-  }
-
-  form.connect-form {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .field {
-    flex: 1 1 260px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  label.field-label {
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-  }
-
-  input[type="text"] {
-    background: var(--bg-panel-raised);
-    border: 1px solid var(--hairline);
-    border-radius: 7px;
-    padding: 10px 12px;
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-  }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); } 70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } }
+  .hero h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 4.6vw, 2.35rem); line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--accent-cold), var(--accent-mid) 55%, var(--accent-hot)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.55; max-width: 56ch; margin: 0 0 24px; }
+  .panel { background: var(--bg-panel); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 16px; }
+  form.connect-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .field { flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; }
+  label.field-label { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+  input[type="text"] { background: var(--bg-panel-raised); border: 1px solid var(--hairline); border-radius: 7px; padding: 10px 12px; color: var(--text-primary); font-family: var(--font-mono); font-size: 0.85rem; }
   input[type="text"]::placeholder { color: var(--text-faint); }
-  input[type="text"]:focus-visible {
-    outline: 2px solid var(--accent-cold);
-    outline-offset: 1px;
-  }
-
-  /* -----------------------------------------------------------------------
-     SELECTS -- estilo customizado unificado. O visual nativo do navegador
-     (caixa cinza clara, seta do sistema) destoa completamente do painel
-     escuro, então removemos a aparência padrão e desenhamos a seta como um
-     ícone SVG embutido via background-image, casando com a cor de texto
-     do tema em vez da cor do SO.
-     ----------------------------------------------------------------------- */
+  input[type="text"]:focus-visible { outline: 2px solid var(--accent-cold); outline-offset: 1px; }
   select {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
+    appearance: none; -webkit-appearance: none; -moz-appearance: none;
     background-color: var(--bg-panel-raised);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%238a94ab' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-    border: 1px solid var(--hairline);
-    border-radius: 7px;
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-size: 0.82rem;
-    padding: 10px 30px 10px 12px;
-    cursor: pointer;
+    background-repeat: no-repeat; background-position: right 10px center;
+    border: 1px solid var(--hairline); border-radius: 7px; color: var(--text-primary);
+    font-family: var(--font-body); font-size: 0.82rem; padding: 10px 30px 10px 12px; cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease;
   }
   select:hover { border-color: var(--text-faint); }
-  select:focus-visible {
-    outline: 2px solid var(--accent-cold);
-    outline-offset: 1px;
-  }
-  select option {
-    background: var(--bg-panel-raised);
-    color: var(--text-primary);
-  }
-
-  /* dentro de .field, o select ocupa a largura toda e alinha com o input
-     de texto abaixo dele (mesma altura, mesmo raio de borda) */
+  select:focus-visible { outline: 2px solid var(--accent-cold); outline-offset: 1px; }
+  select option { background: var(--bg-panel-raised); color: var(--text-primary); }
   .field select { width: 100%; }
-
-  button {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 0.85rem;
-    border-radius: 7px;
-    border: 1px solid transparent;
-    padding: 10px 18px;
-    cursor: pointer;
-    transition: transform 0.08s ease, background 0.15s ease;
-  }
+  button { font-family: var(--font-body); font-weight: 600; font-size: 0.85rem; border-radius: 7px; border: 1px solid transparent; padding: 10px 18px; cursor: pointer; transition: transform 0.08s ease, background 0.15s ease; }
   button:active { transform: scale(0.98); }
   button:focus-visible { outline: 2px solid var(--accent-cold); outline-offset: 2px; }
-
-  .btn-primary {
-    background: var(--text-primary);
-    color: var(--bg-canvas);
-    align-self: flex-end;
-  }
+  .btn-primary { background: var(--text-primary); color: var(--bg-canvas); align-self: flex-end; }
   .btn-primary:hover { background: #ffffff; }
-  .btn-primary:disabled {
-    background: var(--bg-panel-raised);
-    color: var(--text-faint);
-    cursor: not-allowed;
-  }
-
-  .btn-ghost {
-    background: transparent;
-    color: var(--text-secondary);
-    border-color: var(--hairline);
-  }
+  .btn-primary:disabled { background: var(--bg-panel-raised); color: var(--text-faint); cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border-color: var(--hairline); }
   .btn-ghost:hover { border-color: var(--text-faint); color: var(--text-primary); }
-
-  .example-hint {
-    font-size: 0.72rem;
-    color: var(--text-faint);
-    margin-top: 8px;
-  }
-  .example-hint button {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--accent-cold);
-    font-size: 0.72rem;
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-  }
-
-  /* ---------------------------------------------------------------------
-     RESUMO DO ALCANCE MAIS PROVÁVEL NO TOPO -- mesmo conteúdo que já
-     aparece no fim do painel de clima (renderCombinedRange), duplicado
-     aqui em cima, antes do campo "Cidade", pra ficar visível sem precisar
-     rolar até o painel de clima. Só aparece depois que a primeira previsão
-     carrega (weatherMembers existe); enquanto isso fica escondido.
-     --------------------------------------------------------------------- */
-  .top-range-summary {
-    display: none;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    background: var(--bg-panel-raised);
-    border: 1px solid var(--hairline);
-    border-radius: 8px;
-    padding: 10px 14px;
-    margin-bottom: 14px;
-  }
-  .top-range-summary .trs-label {
-    font-size: 0.68rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-  }
-  .top-range-summary .trs-value {
-    font-family: var(--font-mono);
-    font-size: 1rem;
-    font-weight: 600;
-    background: linear-gradient(90deg, var(--accent-cold), var(--accent-mid) 55%, var(--accent-hot));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* ---------------------------------------------------------------------
-     TIRA DE HORÁRIOS LOCAIS -- por padrão mostra só o relógio da cidade
-     selecionada (modo "single", card único sem grade). Clicando em "ver
-     todas as cidades" ela expande pra grade com o relógio de cada cidade
-     suportada, com a ativa destacada; clicar de novo recolhe. Atualiza a
-     cada segundo (setInterval). Cada fuso é lido direto de CITIES[].tz via
-     toLocaleTimeString/toLocaleDateString, então segue corretamente o
-     horário de verão de cada lugar sem precisar de tabela manual.
-     ----------------------------------------------------------------------- */
-  .city-clocks-wrap {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px dashed var(--hairline);
-  }
-  .city-clocks-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .cc-head-label {
-    font-size: 0.68rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-  }
-  .cc-toggle {
-    padding: 4px 10px;
-    font-size: 0.68rem;
-  }
-
-  .city-clocks {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-    gap: 8px;
-  }
-  /* modo "single" -- um card só, esticado pra largura toda da seção (não
-     mais um tamanho fixo de ~220px) */
-  .city-clocks.single {
-    display: flex;
-  }
-  .city-clocks.single .city-clock {
-    flex: 1 1 100%;
-    width: 100%;
-  }
-  .city-clock {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    padding: 7px 11px;
-    border-radius: 8px;
-    background: var(--bg-panel-raised);
-    border: 1px solid var(--hairline);
-    min-width: 0; /* deixa o grid encolher o card em vez de estourar a coluna */
-  }
-  .city-clock.active {
-    border-color: var(--accent-cold);
-    background: rgba(76, 141, 255, 0.08);
-  }
-  .city-clock .cc-label {
-    font-size: 0.64rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
+  .example-hint { font-size: 0.72rem; color: var(--text-faint); margin-top: 8px; }
+  .example-hint button { background: none; border: none; padding: 0; color: var(--accent-cold); font-size: 0.72rem; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .top-range-summary { display: none; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; background: var(--bg-panel-raised); border: 1px solid var(--hairline); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+  .top-range-summary .trs-label { font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); }
+  .top-range-summary .trs-value { font-family: var(--font-mono); font-size: 1rem; font-weight: 600; background: linear-gradient(90deg, var(--accent-cold), var(--accent-mid) 55%, var(--accent-hot)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .city-clocks-wrap { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--hairline); }
+  .city-clocks-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .cc-head-label { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+  .cc-toggle { padding: 4px 10px; font-size: 0.68rem; }
+  .city-clocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+  .city-clocks.single { display: flex; }
+  .city-clocks.single .city-clock { flex: 1 1 100%; width: 100%; }
+  .city-clock { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 11px; border-radius: 8px; background: var(--bg-panel-raised); border: 1px solid var(--hairline); min-width: 0; }
+  .city-clock.active { border-color: var(--accent-cold); background: rgba(76, 141, 255, 0.08); }
+  .city-clock .cc-label { font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); display: flex; align-items: center; gap: 5px; }
   .city-clock.active .cc-label { color: var(--accent-cold); }
-  .city-clock .cc-time {
-    font-family: var(--font-mono);
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-  }
-  .city-clock .cc-date {
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    color: var(--text-faint);
-  }
-  .city-clock .cc-peak {
-    margin-top: 3px;
-    font-size: 0.58rem;
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-family: var(--font-body);
-    font-weight: 500;
-    white-space: normal;
-    line-height: 1.3;
-  }
+  .city-clock .cc-time { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .city-clock .cc-date { font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-faint); }
+  .city-clock .cc-peak { margin-top: 3px; font-size: 0.58rem; padding: 2px 7px; border-radius: 999px; font-family: var(--font-body); font-weight: 500; white-space: normal; line-height: 1.3; }
   .city-clock .cc-peak.pending { background: rgba(245, 165, 36, 0.14); color: var(--accent-mid); }
   .city-clock .cc-peak.passed { background: rgba(52, 211, 153, 0.14); color: var(--accent-live); }
-
-  /* modo manual (fallback caso a Gamma API bloqueie CORS) */
-  details.manual {
-    margin-top: 12px;
-    border-top: 1px dashed var(--hairline);
-    padding-top: 12px;
-  }
-  details.manual summary {
-    cursor: pointer;
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-    list-style: none;
-  }
+  details.manual { margin-top: 12px; border-top: 1px dashed var(--hairline); padding-top: 12px; }
+  details.manual summary { cursor: pointer; font-size: 0.78rem; color: var(--text-secondary); list-style: none; }
   details.manual summary::-webkit-details-marker { display: none; }
-  details.manual summary::before {
-    content: "▸ ";
-    color: var(--text-faint);
-  }
+  details.manual summary::before { content: "▸ "; color: var(--text-faint); }
   details.manual[open] summary::before { content: "▾ "; }
-
-  textarea.manual-input {
-    width: 100%;
-    margin-top: 10px;
-    background: var(--bg-panel-raised);
-    border: 1px solid var(--hairline);
-    border-radius: 7px;
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    padding: 10px 12px;
-    min-height: 90px;
-    resize: vertical;
-  }
-
-  /* ---------------------------------------------------------------------
-     MENSAGENS DE ESTADO (erro / carregando)
-     --------------------------------------------------------------------- */
-  .msg {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    display: none;
-  }
+  textarea.manual-input { width: 100%; margin-top: 10px; background: var(--bg-panel-raised); border: 1px solid var(--hairline); border-radius: 7px; color: var(--text-primary); font-family: var(--font-mono); font-size: 0.78rem; padding: 10px 12px; min-height: 90px; resize: vertical; }
+  .msg { margin-top: 14px; padding: 12px 14px; border-radius: 8px; font-size: 0.85rem; line-height: 1.5; display: none; }
   .msg.show { display: block; }
-  .msg.error {
-    background: var(--accent-alert-bg);
-    border: 1px solid var(--accent-alert-border);
-    color: #ffcdd6;
-  }
-  .msg.info {
-    background: rgba(76, 141, 255, 0.10);
-    border: 1px solid rgba(76, 141, 255, 0.35);
-    color: #cfe0ff;
-  }
-
-  /* ---------------------------------------------------------------------
-     A ESCADA (lista de faixas, ordenada frio -> quente)
-     --------------------------------------------------------------------- */
-  section.ladder {
-    margin-top: 26px;
-    display: none;
-  }
+  .msg.error { background: var(--accent-alert-bg); border: 1px solid var(--accent-alert-border); color: #ffcdd6; }
+  .msg.info { background: rgba(76, 141, 255, 0.10); border: 1px solid rgba(76, 141, 255, 0.35); color: #cfe0ff; }
+  section.ladder { margin-top: 26px; display: none; }
   section.ladder.show { display: block; }
-
-  .ladder-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 10px;
-  }
-  .ladder-header h2 {
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    font-weight: 600;
-    margin: 0;
-  }
-  .ladder-header .legend {
-    font-size: 0.7rem;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-  }
-
-  /* abas "Todas / Selecionadas" -- filtro de VISUALIZAÇÃO da escada, não
-     confundir com marcar/desmarcar todas (que é sobre incluir ou não a
-     faixa na conta de arbitragem). A aba só esconde/mostra linhas que já
-     estão marcadas ou desmarcadas. */
-  .view-tabs {
-    display: inline-flex;
-    gap: 3px;
-    background: var(--bg-panel-raised);
-    border: 1px solid var(--hairline);
-    border-radius: 999px;
-    padding: 3px;
-    margin-bottom: 10px;
-  }
-  .view-tab {
-    background: transparent;
-    border: none;
-    border-radius: 999px;
-    padding: 5px 13px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--text-faint);
-    cursor: pointer;
-    font-family: var(--font-body);
-    transition: background 0.15s ease, color 0.15s ease;
-  }
+  .ladder-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .ladder-header h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .ladder-header .legend { font-size: 0.7rem; color: var(--text-faint); font-family: var(--font-mono); }
+  .view-tabs { display: inline-flex; gap: 3px; background: var(--bg-panel-raised); border: 1px solid var(--hairline); border-radius: 999px; padding: 3px; margin-bottom: 10px; }
+  .view-tab { background: transparent; border: none; border-radius: 999px; padding: 5px 13px; font-size: 0.72rem; font-weight: 600; color: var(--text-faint); cursor: pointer; font-family: var(--font-body); transition: background 0.15s ease, color 0.15s ease; }
   .view-tab:hover { color: var(--text-secondary); }
-  .view-tab.active {
-    background: var(--text-primary);
-    color: var(--bg-canvas);
-  }
-  .view-tab:focus-visible {
-    outline: 2px solid var(--accent-cold);
-    outline-offset: 2px;
-  }
-
-  .rows-empty-note {
-    font-size: 0.8rem;
-    color: var(--text-faint);
-    text-align: center;
-    padding: 22px 14px;
-    border: 1px dashed var(--hairline);
-    border-radius: 9px;
-    line-height: 1.5;
-  }
-
-  /* aba "Selecionadas" ativa -- esconde as linhas não marcadas na escada */
-  .rows.filter-selected .row:not(.selected) {
-    display: none;
-  }
-
-  .rows {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 430px; /* fixo em px -- corta e rola sempre, não depende da altura da tela/viewport */
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding-right: 6px; /* espaço pra barra de rolagem não colar nas linhas */
-    scroll-behavior: smooth;
-  }
-
-  .row {
-    position: relative;
-    background: var(--bg-panel);
-    border: 1px solid var(--hairline);
-    border-radius: 9px;
-    padding: 12px 14px;
-    overflow: hidden;
-    display: grid;
-    grid-template-columns: minmax(90px, auto) 1fr auto;
-    align-items: center;
-    gap: 14px;
-    flex-shrink: 0; /* nunca espreme a linha pra caber -- o container é que rola */
-  }
-
-  /* barra de fundo: cor = identidade da faixa, largura = preço do ask (probabilidade) */
-  .row .bar {
-    position: absolute;
-    inset: 0;
-    width: 0%;
-    z-index: 0;
-    opacity: 0.16;
-    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .row .label {
-    position: relative;
-    z-index: 1;
-    font-family: var(--font-mono);
-    font-weight: 600;
-    font-size: 0.86rem;
-    white-space: nowrap;
-  }
-  .row .label .dot {
-    display: inline-block;
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    margin-right: 8px;
-    vertical-align: middle;
-  }
-
-  .row .prob-track {
-    position: relative;
-    z-index: 1;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--bg-panel-raised);
-    overflow: hidden;
-  }
-  .row .prob-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 999px;
-    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .row .figures {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-  }
-  .row .figures .ask {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    min-width: 4.2em;
-    text-align: right;
-  }
-  .row .figures .sub {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    font-size: 0.68rem;
-    color: var(--text-faint);
-    min-width: 3.6em;
-  }
+  .view-tab.active { background: var(--text-primary); color: var(--bg-canvas); }
+  .view-tab:focus-visible { outline: 2px solid var(--accent-cold); outline-offset: 2px; }
+  .rows-empty-note { font-size: 0.8rem; color: var(--text-faint); text-align: center; padding: 22px 14px; border: 1px dashed var(--hairline); border-radius: 9px; line-height: 1.5; }
+  .rows.filter-selected .row:not(.selected) { display: none; }
+  .rows { display: flex; flex-direction: column; gap: 6px; max-height: 430px; overflow-y: auto; overflow-x: hidden; padding-right: 6px; scroll-behavior: smooth; }
+  .row { position: relative; background: var(--bg-panel); border: 1px solid var(--hairline); border-radius: 9px; padding: 12px 14px; overflow: hidden; display: grid; grid-template-columns: minmax(90px, auto) 1fr auto; align-items: center; gap: 14px; flex-shrink: 0; }
+  .row .bar { position: absolute; inset: 0; width: 0%; z-index: 0; opacity: 0.16; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .row .label { position: relative; z-index: 1; font-family: var(--font-mono); font-weight: 600; font-size: 0.86rem; white-space: nowrap; }
+  .row .label .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+  .row .prob-track { position: relative; z-index: 1; height: 6px; border-radius: 999px; background: var(--bg-panel-raised); overflow: hidden; }
+  .row .prob-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .row .figures { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 14px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--text-secondary); }
+  .row .figures .ask { font-size: 0.95rem; font-weight: 600; color: var(--text-primary); min-width: 4.2em; text-align: right; }
+  .row .figures .sub { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 0.68rem; color: var(--text-faint); min-width: 3.6em; }
   .row .figures .sub b { color: var(--text-secondary); font-weight: 500; }
-
-  .row .updated {
-    position: relative;
-    z-index: 1;
-    grid-column: 1 / -1;
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    color: var(--text-faint);
-    margin-top: 2px;
-  }
-
+  .row .updated { position: relative; z-index: 1; grid-column: 1 / -1; font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-faint); margin-top: 2px; }
   .row.waiting .ask, .row.waiting .sub { color: var(--text-faint); }
   .row.waiting .label { opacity: 0.7; }
-
-  /* checkbox de "incluir na checagem de arbitragem" -- fica antes do label */
-  .row .pick {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .row .pick input[type="checkbox"] {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 16px; height: 16px;
-    border-radius: 4px;
-    border: 1.5px solid var(--hairline);
-    background: var(--bg-panel-raised);
-    cursor: pointer;
-    flex: none;
-    display: grid;
-    place-content: center;
-    transition: border-color 0.15s ease, background 0.15s ease;
-  }
-  .row .pick input[type="checkbox"]::before {
-    content: "";
-    width: 8px; height: 8px;
-    border-radius: 2px;
-    background: var(--text-primary);
-    transform: scale(0);
-    transition: transform 0.12s ease;
-  }
-  .row .pick input[type="checkbox"]:checked {
-    border-color: var(--text-primary);
-  }
+  .row .pick { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; }
+  .row .pick input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--hairline); background: var(--bg-panel-raised); cursor: pointer; flex: none; display: grid; place-content: center; transition: border-color 0.15s ease, background 0.15s ease; }
+  .row .pick input[type="checkbox"]::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--text-primary); transform: scale(0); transition: transform 0.12s ease; }
+  .row .pick input[type="checkbox"]:checked { border-color: var(--text-primary); }
   .row .pick input[type="checkbox"]:checked::before { transform: scale(1); }
-  .row .pick input[type="checkbox"]:focus-visible {
-    outline: 2px solid var(--accent-cold);
-    outline-offset: 2px;
-  }
-
-  .row.selected {
-    border-color: var(--text-faint);
-  }
-  .row:not(.selected) {
-    opacity: 0.55;
-  }
-  .row:not(.selected) .bar,
-  .row:not(.selected) .prob-fill { opacity: 0.06; }
-
+  .row .pick input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent-cold); outline-offset: 2px; }
+  .row.selected { border-color: var(--text-faint); }
+  .row:not(.selected) { opacity: 0.55; }
+  .row:not(.selected) .bar, .row:not(.selected) .prob-fill { opacity: 0.06; }
   @media (max-width: 560px) {
-    .row {
-      grid-template-columns: 1fr;
-      row-gap: 8px;
-    }
+    .row { grid-template-columns: 1fr; row-gap: 8px; }
     .row .figures { justify-content: space-between; width: 100%; }
     .row .figures .ask { text-align: left; }
     .row .figures .sub { align-items: flex-start; }
   }
-
-  /* ---------------------------------------------------------------------
-     RODAPÉ: soma dos asks
-     --------------------------------------------------------------------- */
-  .summary {
-    margin-top: 18px;
-    background: var(--bg-panel);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
-    padding: 16px;
-  }
-  .summary-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 10px;
-  }
-  .summary-top .value {
-    font-family: var(--font-mono);
-    font-size: 1.3rem;
-    font-weight: 600;
-  }
-  .summary-track {
-    height: 10px;
-    border-radius: 999px;
-    background: var(--bg-panel-raised);
-    overflow: hidden;
-  }
-  .summary-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent-cold), var(--accent-hot));
-    transition: width 0.4s ease;
-  }
-  .summary-note {
-    margin-top: 10px;
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-  }
-  .summary-note.alert {
-    color: #ffcdd6;
-    font-weight: 500;
-  }
-  .summary-note.good {
-    color: var(--accent-live);
-    font-weight: 500;
-  }
-
-  .arb-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-  .arb-head h2 {
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    font-weight: 600;
-    margin: 0;
-  }
-  .arb-head .count {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--text-faint);
-  }
-
-  .capital-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 12px 0 16px;
-    flex-wrap: wrap;
-  }
-  .capital-row label {
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-  }
-  .capital-row input[type="number"] {
-    width: 110px;
-    background: var(--bg-panel-raised);
-    border: 1px solid var(--hairline);
-    border-radius: 7px;
-    padding: 7px 10px;
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-  }
-  .capital-row input[type="number"]:focus-visible {
-    outline: 2px solid var(--accent-cold);
-    outline-offset: 1px;
-  }
-
-  .alloc-table {
-    margin-top: 14px;
-    border-top: 1px solid var(--hairline);
-    padding-top: 12px;
-  }
-  .alloc-row {
-    display: grid;
-    grid-template-columns: 1fr auto auto auto;
-    gap: 12px;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    padding: 5px 0;
-    color: var(--text-secondary);
-  }
-  .alloc-row.head {
-    color: var(--text-faint);
-    font-size: 0.66rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    border-bottom: 1px solid var(--hairline);
-    padding-bottom: 6px;
-  }
+  .summary { margin-top: 18px; background: var(--bg-panel); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 16px; }
+  .summary-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .summary-top .value { font-family: var(--font-mono); font-size: 1.3rem; font-weight: 600; }
+  .summary-track { height: 10px; border-radius: 999px; background: var(--bg-panel-raised); overflow: hidden; }
+  .summary-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--accent-cold), var(--accent-hot)); transition: width 0.4s ease; }
+  .summary-note { margin-top: 10px; font-size: 0.78rem; color: var(--text-secondary); }
+  .summary-note.alert { color: #ffcdd6; font-weight: 500; }
+  .summary-note.good { color: var(--accent-live); font-weight: 500; }
+  .arb-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  .arb-head h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .arb-head .count { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-faint); }
+  .capital-row { display: flex; align-items: center; gap: 10px; margin: 12px 0 16px; flex-wrap: wrap; }
+  .capital-row label { font-size: 0.78rem; color: var(--text-secondary); }
+  .capital-row input[type="number"] { width: 110px; background: var(--bg-panel-raised); border: 1px solid var(--hairline); border-radius: 7px; padding: 7px 10px; color: var(--text-primary); font-family: var(--font-mono); font-size: 0.85rem; }
+  .capital-row input[type="number"]:focus-visible { outline: 2px solid var(--accent-cold); outline-offset: 1px; }
+  .alloc-table { margin-top: 14px; border-top: 1px solid var(--hairline); padding-top: 12px; }
+  .alloc-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; font-family: var(--font-mono); font-size: 0.78rem; padding: 5px 0; color: var(--text-secondary); }
+  .alloc-row.head { color: var(--text-faint); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--hairline); padding-bottom: 6px; }
   .alloc-row span:first-child { color: var(--text-primary); font-weight: 500; }
   .alloc-row span { text-align: right; }
   .alloc-row span:first-child { text-align: left; }
-
-  .arb-result {
-    margin-top: 14px;
-    display: flex;
-    gap: 22px;
-    flex-wrap: wrap;
-  }
-  .arb-result .stat .num {
-    font-family: var(--font-mono);
-    font-size: 1.1rem;
-    font-weight: 600;
-  }
+  .arb-result { margin-top: 14px; display: flex; gap: 22px; flex-wrap: wrap; }
+  .arb-result .stat .num { font-family: var(--font-mono); font-size: 1.1rem; font-weight: 600; }
   .arb-result .stat .num.profit { color: var(--accent-live); }
-  .arb-result .stat .lbl {
-    font-size: 0.68rem;
-    color: var(--text-faint);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-top: 2px;
-  }
-
-  /* ---------------------------------------------------------------------
-     PREVISÃO DO TEMPO — puramente informativo, não interfere na seleção
-     --------------------------------------------------------------------- */
-  .weather {
-    margin-top: 18px;
-    background: var(--bg-panel);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
-    padding: 16px;
-  }
-  .weather-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .weather-head h2 {
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    font-weight: 600;
-    margin: 0;
-  }
-  .weather-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .weather-controls select {
-    font-size: 0.78rem;
-    padding: 8px 28px 8px 10px;
-  }
-  .weather-controls button {
-    padding: 6px 12px;
-    font-size: 0.78rem;
-  }
-  .weather-sub {
-    font-size: 0.74rem;
-    color: var(--text-faint);
-    margin: 6px 0 16px;
-    line-height: 1.5;
-  }
-
-  .weather-current {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    margin-bottom: 16px;
-  }
-  .weather-current .temp {
-    font-family: var(--font-mono);
-    font-size: clamp(1.7rem, 7vw, 2.2rem);
-    font-weight: 600;
-    line-height: 1;
-  }
+  .arb-result .stat .lbl { font-size: 0.68rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+  .weather { margin-top: 18px; background: var(--bg-panel); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 16px; }
+  .weather-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .weather-head h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .weather-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .weather-controls select { font-size: 0.78rem; padding: 8px 28px 8px 10px; }
+  .weather-controls button { padding: 6px 12px; font-size: 0.78rem; }
+  .weather-sub { font-size: 0.74rem; color: var(--text-faint); margin: 6px 0 16px; line-height: 1.5; }
+  .weather-current { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 16px; }
+  .weather-current .temp { font-family: var(--font-mono); font-size: clamp(1.7rem, 7vw, 2.2rem); font-weight: 600; line-height: 1; }
   .weather-current .temp .unit { font-size: 1.1rem; color: var(--text-secondary); }
-  .weather-current .meta {
-    font-size: 0.72rem;
-    color: var(--text-faint);
-    line-height: 1.5;
-  }
-
-  .weather-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-    gap: 8px;
-    margin-bottom: 18px;
-  }
-  .weather-card {
-    background: var(--bg-panel-raised);
-    border: 1px solid var(--hairline);
-    border-radius: 8px;
-    padding: 10px 12px;
-  }
-  .weather-card .src-label {
-    font-size: 0.64rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-    margin-bottom: 6px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-  .src-badge {
-    display: inline-block;
-    font-size: 0.58rem;
-    letter-spacing: 0.02em;
-    text-transform: none;
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-family: var(--font-body);
-    font-weight: 500;
-    white-space: normal;
-    line-height: 1.35;
-    max-width: 100%;
-  }
+  .weather-current .meta { font-size: 0.72rem; color: var(--text-faint); line-height: 1.5; }
+  .weather-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin-bottom: 18px; }
+  .weather-card { background: var(--bg-panel-raised); border: 1px solid var(--hairline); border-radius: 8px; padding: 10px 12px; }
+  .weather-card .src-label { font-size: 0.64rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .src-badge { display: inline-block; font-size: 0.58rem; letter-spacing: 0.02em; text-transform: none; padding: 2px 7px; border-radius: 999px; font-family: var(--font-body); font-weight: 500; white-space: normal; line-height: 1.35; max-width: 100%; }
   .src-badge.tier-high { background: rgba(52, 211, 153, 0.14); color: var(--accent-live); }
   .src-badge.tier-mid { background: rgba(76, 141, 255, 0.14); color: var(--accent-cold); }
   .src-badge.tier-caution { background: rgba(245, 165, 36, 0.14); color: var(--accent-mid); }
   .src-badge.tier-obs { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
-  .weather-card .src-value {
-    font-family: var(--font-mono);
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
+  .weather-card .src-value { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }
   .weather-card .src-value.na { color: var(--text-faint); font-weight: 400; font-size: 0.85rem; }
-  .weather-card .src-extra {
-    font-size: 0.68rem;
-    color: var(--text-faint);
-    margin-top: 3px;
-    font-family: var(--font-mono);
-  }
-
-  .weather-combined {
-    border-top: 1px dashed var(--hairline);
-    padding-top: 14px;
-  }
-  .weather-combined h3 {
-    font-family: var(--font-body);
-    font-size: 0.82rem;
-    font-weight: 600;
-    margin: 0 0 4px;
-    color: var(--text-primary);
-  }
-  .weather-combined .range-line {
-    font-family: var(--font-mono);
-    font-size: 1.15rem;
-    font-weight: 600;
-    margin: 6px 0 4px;
-    background: linear-gradient(90deg, var(--accent-cold), var(--accent-mid) 55%, var(--accent-hot));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    display: inline-block;
-  }
-  .weather-combined .range-note {
-    font-size: 0.72rem;
-    color: var(--text-secondary);
-    margin-bottom: 12px;
-  }
-  .weather-combined .margin-note {
-    font-size: 0.72rem;
-    color: var(--accent-mid);
-    margin-bottom: 12px;
-  }
-
-  .bucket-prob-row {
-    display: grid;
-    grid-template-columns: minmax(80px, auto) 1fr auto;
-    align-items: center;
-    gap: 10px;
-    padding: 4px 0;
-  }
-  .bucket-prob-row .bp-label {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: var(--text-secondary);
-    white-space: nowrap;
-  }
-  .bucket-prob-row .bp-track {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--bg-panel-raised);
-    overflow: hidden;
-  }
-  .bucket-prob-row .bp-fill {
-    height: 100%;
-    border-radius: 999px;
-    transition: width 0.4s ease;
-  }
-  .bucket-prob-row .bp-value {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: var(--text-primary);
-    min-width: 3.2em;
-    text-align: right;
-  }
-  .bucket-prob-row .bp-flag {
-    font-size: 0.62rem;
-    color: var(--accent-mid);
-    margin-left: 4px;
-  }
-
-  .weather-updated {
-    margin-top: 12px;
-    font-size: 0.66rem;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-  }
-
-  /* etiqueta de probabilidade dentro de cada linha da escada -- só
-     informativa, não é clicável e não altera a seleção da faixa. Mostra
-     três números lado a lado: o que o MODELO climático estima (modelo), o
-     que o MERCADO já está precificando via ask/último negócio (mercado), e
-     a MÉDIA simples entre os dois -- soma os dois e divide por 2. */
-  .row .model-tag {
-    font-size: 0.62rem;
-    color: var(--text-faint);
-    margin-left: 8px;
-  }
+  .weather-card .src-extra { font-size: 0.68rem; color: var(--text-faint); margin-top: 3px; font-family: var(--font-mono); }
+  .weather-combined { border-top: 1px dashed var(--hairline); padding-top: 14px; }
+  .weather-combined h3 { font-family: var(--font-body); font-size: 0.82rem; font-weight: 600; margin: 0 0 4px; color: var(--text-primary); }
+  .weather-combined .range-line { font-family: var(--font-mono); font-size: 1.15rem; font-weight: 600; margin: 6px 0 4px; background: linear-gradient(90deg, var(--accent-cold), var(--accent-mid) 55%, var(--accent-hot)); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; }
+  .weather-combined .range-note { font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 12px; }
+  .weather-combined .margin-note { font-size: 0.72rem; color: var(--accent-mid); margin-bottom: 12px; }
+  .bucket-prob-row { display: grid; grid-template-columns: minmax(80px, auto) 1fr auto; align-items: center; gap: 10px; padding: 4px 0; }
+  .bucket-prob-row .bp-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary); white-space: nowrap; }
+  .bucket-prob-row .bp-track { height: 6px; border-radius: 999px; background: var(--bg-panel-raised); overflow: hidden; }
+  .bucket-prob-row .bp-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+  .bucket-prob-row .bp-value { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-primary); min-width: 3.2em; text-align: right; }
+  .bucket-prob-row .bp-flag { font-size: 0.62rem; color: var(--accent-mid); margin-left: 4px; }
+  .weather-updated { margin-top: 12px; font-size: 0.66rem; color: var(--text-faint); font-family: var(--font-mono); }
+  .row .model-tag { font-size: 0.62rem; color: var(--text-faint); margin-left: 8px; }
   .row .model-tag .val { font-weight: 600; }
   .row .model-tag .val-model { color: var(--accent-mid); }
   .row .model-tag .val-market { color: var(--accent-cold); }
   .row .model-tag .val-avg { color: var(--accent-live); }
   .row .model-tag .val-own { color: var(--accent-own); }
-
-  /* ---------------------------------------------------------------------
-     NOSSO MODELO — persistência histórica (KMIA), porta de
-     previsao_hoje_faixas.py. Reusa a estrutura visual do painel .weather
-     (mesmos .weather-card, .bucket-prob-row etc.) e acrescenta um gráfico
-     canvas comparando hoje x ontem, mais os selos de faixa principal/hedge.
-     --------------------------------------------------------------------- */
-  .own-model-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 4px 0 16px;
-  }
-  .own-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    font-weight: 600;
-    border: 1px solid var(--hairline);
-  }
-  .own-badge .own-badge-tag {
-    font-family: var(--font-body);
-    font-size: 0.62rem;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-  }
-  .own-badge.primary {
-    background: rgba(192, 132, 252, 0.12);
-    border-color: rgba(192, 132, 252, 0.4);
-    color: var(--accent-own);
-  }
-  .own-badge.hedge {
-    background: rgba(138, 148, 171, 0.08);
-    color: var(--text-secondary);
-  }
-
-  .own-model-chart-wrap {
-    background: var(--bg-panel-raised);
-    border: 1px solid var(--hairline);
-    border-radius: 8px;
-    padding: 10px 8px 6px;
-    margin-bottom: 16px;
-  }
-  .own-model-chart-wrap canvas {
-    display: block;
-    width: 100%;
-    height: 220px;
-  }
-  .own-model-chart-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 18px;
-    justify-content: center;
-    padding: 8px 4px 2px;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    color: var(--text-secondary);
-  }
-  .own-model-chart-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .own-model-chart-legend .swatch {
-    width: 14px;
-    height: 3px;
-    border-radius: 2px;
-    display: inline-block;
-  }
-
-  .own-model-detail-list {
-    border-top: 1px dashed var(--hairline);
-    padding-top: 12px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 8px 14px;
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    color: var(--text-secondary);
-  }
+  .own-model-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+  .own-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; border: 1px solid var(--hairline); }
+  .own-badge .own-badge-tag { font-family: var(--font-body); font-size: 0.62rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); }
+  .own-badge.primary { background: rgba(192, 132, 252, 0.12); border-color: rgba(192, 132, 252, 0.4); color: var(--accent-own); }
+  .own-badge.hedge { background: rgba(138, 148, 171, 0.08); color: var(--text-secondary); }
+  .own-model-chart-wrap { background: var(--bg-panel-raised); border: 1px solid var(--hairline); border-radius: 8px; padding: 10px 8px 6px; margin-bottom: 16px; }
+  .own-model-chart-wrap canvas { display: block; width: 100%; height: 220px; }
+  .own-model-chart-legend { display: flex; flex-wrap: wrap; gap: 12px 18px; justify-content: center; padding: 8px 4px 2px; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-secondary); }
+  .own-model-chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .own-model-chart-legend .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .own-model-detail-list { border-top: 1px dashed var(--hairline); padding-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 14px; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); }
   .own-model-detail-list b { color: var(--text-primary); font-weight: 600; }
   .own-model-detail-list .neg { color: var(--accent-cold); }
   .own-model-detail-list .pos { color: var(--accent-hot); }
-
-  footer.disclaimer {
-    margin-top: 30px;
-    font-size: 0.72rem;
-    line-height: 1.6;
-    color: var(--text-faint);
-    border-top: 1px solid var(--hairline);
-    padding-top: 14px;
-  }
-
-  /* =========================================================================
-     RESPONSIVIDADE MOBILE
-     Ponto de corte principal em 640px (cobre praticamente todo smartphone
-     em retrato, incluindo os "grandes" como Pro Max). Um segundo corte em
-     380px aperta ainda mais pra telas realmente pequenas (iPhone SE,
-     Android compacto). A ideia geral: menos padding, tipografia um pouco
-     menor, alvos de toque maiores (botões/selects/inputs com altura mínima
-     confortável pro dedo), e qualquer linha com múltiplas colunas vira
-     pilha vertical quando não cabe mais lado a lado.
-     ========================================================================= */
+  footer.disclaimer { margin-top: 30px; font-size: 0.72rem; line-height: 1.6; color: var(--text-faint); border-top: 1px solid var(--hairline); padding-top: 14px; }
   @media (max-width: 640px) {
     .wrap { padding: 20px 14px 64px; }
-
     header.top { margin-bottom: 20px; gap: 10px; }
     .brand-text { font-size: 0.98rem; }
     .status-pill { font-size: 0.68rem; padding: 5px 10px; }
-
     .hero p { font-size: 0.88rem; margin-bottom: 18px; }
-
     .panel, .weather, .summary { padding: 14px; }
-
-    /* formulário: cada campo já quebra pra linha própria (flex-basis
-       ultrapassa a largura disponível), então só precisamos garantir que
-       os botões fiquem confortáveis e empilhados por baixo */
     form.connect-form { gap: 10px; }
     .field { flex-basis: 100%; }
-    .connect-form .btn-primary,
-    .connect-form .btn-ghost {
-      flex: 1 1 auto;
-      min-height: 42px;
-    }
-
-    /* alvos de toque -- select/input/botão com altura mínima confortável */
-    select, input[type="text"], input[type="number"] {
-      min-height: 42px;
-      font-size: 0.82rem;
-    }
+    .connect-form .btn-primary, .connect-form .btn-ghost { flex: 1 1 auto; min-height: 42px; }
+    select, input[type="text"], input[type="number"] { min-height: 42px; font-size: 0.82rem; }
     button { min-height: 38px; }
-
     .city-clocks { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
     .city-clock { padding: 6px 9px; }
     .city-clock .cc-time { font-size: 0.86rem; }
     .city-clock .cc-peak { font-size: 0.56rem; }
-
     .weather-head { gap: 10px; }
     .weather-head h2 { font-size: 0.96rem; }
     .weather-controls { width: 100%; }
     .weather-controls select { flex: 1 1 auto; }
     .weather-controls button { flex: 1 1 auto; min-height: 38px; }
-
     .weather-grid { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
     .weather-card { padding: 9px 10px; }
-
     .weather-combined .range-line { font-size: 1.02rem; }
-
-    .bucket-prob-row {
-      grid-template-columns: minmax(64px, auto) 1fr auto;
-      gap: 6px;
-    }
+    .bucket-prob-row { grid-template-columns: minmax(64px, auto) 1fr auto; gap: 6px; }
     .bucket-prob-row .bp-label { font-size: 0.7rem; }
     .bucket-prob-row .bp-value { font-size: 0.7rem; min-width: 2.8em; }
-
     .ladder-header { flex-wrap: wrap; gap: 6px 10px; }
     .ladder-header .legend { flex-basis: 100%; }
-
     .row { padding: 11px 12px; gap: 10px; }
     .row .figures { gap: 10px; }
     .row .figures .ask { min-width: 3.6em; }
     .row .figures .sub { min-width: 3.1em; }
-
     .arb-head { gap: 6px; }
     .capital-row { gap: 8px; margin: 10px 0 14px; }
     .capital-row input[type="number"] { flex: 1 1 90px; width: auto; }
-
     .arb-result { gap: 16px; }
-
-    /* tabela de alocação: 4 colunas ficam apertadas em telas pequenas --
-       reduz fonte/gap em vez de reestruturar a grade, já que os valores
-       (preço, cotas, USD) são curtos o bastante pra caber assim */
     .alloc-row { gap: 6px; font-size: 0.7rem; }
     .alloc-row.head { font-size: 0.6rem; }
-
     .weather-current .temp { font-size: 1.9rem; }
     .weather-current .meta { flex-basis: 100%; }
-
     .own-model-chart-wrap canvas { height: 170px; }
     .own-model-badges { gap: 6px; }
     .own-badge { padding: 5px 10px; font-size: 0.74rem; }
   }
-
   @media (max-width: 380px) {
     .wrap { padding: 16px 10px 56px; }
     .hero h1 { font-size: 1.5rem; }
@@ -1306,57 +285,19 @@
     .alloc-row { font-size: 0.64rem; gap: 4px; }
     .alloc-row.head { font-size: 0.56rem; }
   }
-  /* =========================================================================
-     LAYOUT DE DUAS COLUNAS PRA DESKTOP GRANDE
-     Em telas estreitas/médias (a maioria dos laptops), .layout-grid não faz
-     nada -- os dois "blocos" (conexão+clima, depois escada+arbitragem)
-     simplesmente empilham na ordem em que aparecem no HTML, exatamente como
-     antes. Só a partir de LAYOUT_BREAKPOINT (1180px) é que ele vira um grid
-     de duas colunas: à esquerda o painel de conexão + relógios + previsão
-     do tempo (fixo/sticky, já que é mais curto e não muda de altura tanto
-     quanto a escada), à direita a escada de faixas + arbitragem, que pode
-     crescer bastante e rola por baixo da coluna fixa -- layout comum em
-     terminais de trading profissionais, aproveita monitores largos em vez
-     de deixar uma coluna central estreita cercada de vazio.
-     ========================================================================= */
   .layout-col { display: contents; }
-
   @media (min-width: 1180px) {
     .wrap { max-width: 1240px; }
-
-    .layout-grid {
-      display: grid;
-      grid-template-columns: minmax(380px, 440px) 1fr;
-      align-items: start;
-      column-gap: 28px;
-    }
+    .layout-grid { display: grid; grid-template-columns: minmax(380px, 440px) 1fr; align-items: start; column-gap: 28px; }
     .layout-col { display: block; min-width: 0; }
-    .layout-col-left {
-      position: sticky;
-      top: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      max-height: calc(88vh - 40px);
-      overflow-y: auto;
-      padding-right: 2px; /* espaço pra não colar a barra de rolagem no card */
-    }
-    /* mesmo problema de "espremer em vez de rolar" que os .row tinham --
-       painel e clima não podem encolher pra caber, o scroll da própria
-       coluna é que resolve o excesso de altura */
+    .layout-col-left { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 18px; max-height: calc(88vh - 40px); overflow-y: auto; padding-right: 2px; }
     .layout-col-left > * { flex-shrink: 0; }
     .layout-col-left .weather { margin-top: 0; }
-    /* a barra lateral é estreita (380-440px) -- 2-3 colunas de cards do
-       clima espremem os selos de confiança até transbordar. Uma coluna só
-       aqui dá espaço de sobra pro texto dos selos, sem precisar cortar
-       nada. Fora da barra lateral (mobile, ou o resto da página) o grid
-       auto-fit normal continua valendo. */
     .layout-col-left .weather-grid { grid-template-columns: 1fr; }
     .layout-col-right { min-width: 0; }
     .layout-col-right .summary { margin-top: 0; }
     section.ladder { margin-top: 18px; }
   }
-
   @media (min-width: 1440px) {
     .wrap { max-width: 1360px; }
     .layout-grid { grid-template-columns: minmax(400px, 460px) 1fr; column-gap: 36px; }
@@ -1391,15 +332,10 @@
     </div>
   </header>
 
-
-
   <div class="layout-grid">
   <div class="layout-col layout-col-left">
   <div class="panel">
-    <div class="top-range-summary" id="topRangeSummary">
-      <span class="trs-label">Faixa mais provável (modelo combinado)</span>
-      <span class="trs-value" id="topRangeValue">—</span>
-    </div>
+  
     <form class="connect-form" id="connectForm">
       <div class="field">
         <label class="field-label" for="citySelect">Cidade</label>
@@ -1458,50 +394,13 @@
     <div class="msg info" id="infoMsg"></div>
   </div>
 
-  <div class="weather" id="weatherSection">
-    <div class="weather-head">
-      <h2 id="weatherHeading">Previsão do tempo — Miami (KMIA)</h2>
-      <div class="weather-controls">
-        <select id="unitSelect" aria-label="Unidade de temperatura">
-          <option value="F">°F</option>
-          <option value="C">°C</option>
-        </select>
-        <button type="button" class="btn-ghost" id="refreshWeatherBtn">atualizar</button>
-      </div>
-    </div>
-    <p class="weather-sub" id="weatherSub">
-     
-    </p>
-
-    <div class="weather-current" id="weatherCurrent">
-      <span class="temp na">—</span>
-      <span class="meta">carregando…</span>
-    </div>
-
-    <div class="weather-grid" id="weatherGrid"></div>
-
-    <div class="weather-combined" id="weatherCombined">
-      <h3>Faixa mais provável (modelo combinado)</h3>
-      <div id="combinedRangeBox"></div>
-      <div id="combinedBuckets"></div>
-    </div>
-
-    <p class="weather-updated" id="weatherUpdated"></p>
-  </div>
-
   <div class="weather" id="ownModelSection">
     <div class="weather-head">
-      <h2>Nosso modelo (persistência histórica) — KMIA</h2>
+      <h2>Persistência histórica — KMIA</h2>
       <div class="weather-controls">
         <button type="button" class="btn-ghost" id="refreshOwnModelBtn">atualizar</button>
       </div>
     </div>
-    <p class="weather-sub">
-      Baseline ponderado dos últimos dias + viés + ajuste de nuvem/vento + tendência +
-      extrapolação por parábola, com confiança crescente no que já foi observado
-      conforme a hora avança. Só vale para Miami (KMIA) — é o mesmo modelo validado
-      nas simulações de backtest, não um modelo meteorológico numérico de verdade.
-    </p>
 
     <div class="weather-current" id="ownModelCurrent">
       <span class="temp na">—</span>
@@ -1601,147 +500,38 @@
 (function () {
   "use strict";
 
-  // ==========================================================================
-  // CONFIG
-  // ==========================================================================
   const GAMMA_API = "https://gamma-api.polymarket.com";
   const WS_URL = "wss://ws-subscriptions-clob.polymarket.com/ws/market";
   const RECONNECT_DELAY_MS = 3000;
   const KEEPALIVE_INTERVAL_MS = 10000;
 
-  // Gradiente "frio -> quente" usado pra colorir cada faixa (a cor codifica
-  // a posição da faixa entre a mais fria e a mais quente do mercado, não é
-  // decoração -- é a mesma lógica de um termômetro).
   const GRADIENT_STOPS = [
-    { t: 0.0, rgb: [76, 141, 255] },   // --accent-cold
-    { t: 0.5, rgb: [245, 165, 36] },   // --accent-mid
-    { t: 1.0, rgb: [244, 63, 94] },    // --accent-hot
+    { t: 0.0, rgb: [76, 141, 255] },
+    { t: 0.5, rgb: [245, 165, 36] },
+    { t: 1.0, rgb: [244, 63, 94] },
   ];
 
-  // Cidades suportadas pelo painel. Cada uma define coordenadas, timezone,
-  // o nome usado no slug da Polymarket (slugName) e se tem cobertura do NWS
-  // (National Weather Service dos EUA -- só cobre os EUA, então em outras
-  // cidades essas fontes ficam de fora da mistura). O slug completo do
-  // evento é montado em tempo real a partir de slugName + extremo + dia
-  // escolhidos nos seletores (ver buildSlug()).
   const CITIES = {
-    miami: {
-      key: "miami",
-      label: "Miami",
-      slugName: "miami",
-      stationLabel: "KMIA",
-      lat: 25.7959,
-      lon: -80.2870,
-      tz: "America/New_York",
-      hasNws: true,
-      areaNote: "numa área de brisa marítima como Miami",
-      defaultUnit: "F", // o mercado de Miami resolve em °F
-      defaultExtreme: "max",
-    },
-    seoul: {
-      key: "seoul",
-      label: "Seul",
-      slugName: "seoul",
-      stationLabel: "RKSI", // Incheon Intl Airport -- fonte de resolução do mercado
-      lat: 37.5665,
-      lon: 126.9780,
-      tz: "Asia/Seoul",
-      hasNws: false,
-      areaNote: "numa área urbana continental como Seul",
-      defaultUnit: "C", // o mercado de Seul resolve em °C (não °F!)
-      defaultExtreme: "max",
-    },
-    nyc: {
-      key: "nyc",
-      label: "Nova York",
-      slugName: "nyc",
-      stationLabel: "KLGA", // LaGuardia Airport -- fonte de resolução do mercado
-      lat: 40.7769,
-      lon: -73.8740,
-      tz: "America/New_York",
-      hasNws: true,
-      areaNote: "numa área costeira urbana como Nova York",
-      defaultUnit: "F", // o mercado de NYC resolve em °F
-      defaultExtreme: "min", // mercados de NYC costumam ser de mínima ("lowest temperature")
-    },
-    london: {
-      key: "london",
-      label: "Londres",
-      slugName: "london",
-      stationLabel: "EGLL", // Heathrow -- fonte de resolução típica do mercado
-      lat: 51.4700,
-      lon: -0.4543,
-      tz: "Europe/London",
-      hasNws: false, // NWS só cobre os EUA
-      areaNote: "numa área urbana de clima marítimo temperado como Londres",
-      defaultUnit: "C", // mercados de Londres costumam resolver em °C
-      defaultExtreme: "max",
-    },
-    sanfrancisco: {
-      key: "sanfrancisco",
-      label: "São Francisco",
-      slugName: "san-francisco",
-      stationLabel: "KSFO", // San Francisco Intl Airport -- fonte de resolução típica do mercado
-      lat: 37.6213,
-      lon: -122.3790,
-      tz: "America/Los_Angeles",
-      hasNws: true, // cidade dos EUA -- cobertura normal do NWS
-      areaNote: "numa área de brisa marítima e neblina costeira como São Francisco",
-      defaultUnit: "F", // mercados dos EUA costumam resolver em °F
-      defaultExtreme: "max",
-    },
+    miami: { key: "miami", label: "Miami", slugName: "miami", stationLabel: "KMIA", lat: 25.7959, lon: -80.2870, tz: "America/New_York", hasNws: true, areaNote: "numa área de brisa marítima como Miami", defaultUnit: "F", defaultExtreme: "max" },
+    seoul: { key: "seoul", label: "Seul", slugName: "seoul", stationLabel: "RKSI", lat: 37.5665, lon: 126.9780, tz: "Asia/Seoul", hasNws: false, areaNote: "numa área urbana continental como Seul", defaultUnit: "C", defaultExtreme: "max" },
+    nyc: { key: "nyc", label: "Nova York", slugName: "nyc", stationLabel: "KLGA", lat: 40.7769, lon: -73.8740, tz: "America/New_York", hasNws: true, areaNote: "numa área costeira urbana como Nova York", defaultUnit: "F", defaultExtreme: "min" },
+    london: { key: "london", label: "Londres", slugName: "london", stationLabel: "EGLL", lat: 51.4700, lon: -0.4543, tz: "Europe/London", hasNws: false, areaNote: "numa área urbana de clima marítimo temperado como Londres", defaultUnit: "C", defaultExtreme: "max" },
+    sanfrancisco: { key: "sanfrancisco", label: "São Francisco", slugName: "san-francisco", stationLabel: "KSFO", lat: 37.6213, lon: -122.3790, tz: "America/Los_Angeles", hasNws: true, areaNote: "numa área de brisa marítima e neblina costeira como São Francisco", defaultUnit: "F", defaultExtreme: "max" },
   };
   const DEFAULT_CITY_KEY = "miami";
 
-  // Previsão do tempo (informativa) -- mesma lógica do miami_ladder_selector.py,
-  // agora com peso EXPLÍCITO por membro em vez de "duplicar N vezes" -- o
-  // esquema antigo deixava o GFS ensemble (~31 membros a peso 1 cada) dominar
-  // sozinho ~70% da mistura, mesmo sendo a fonte mais grosseira das quatro.
-  // Pesos calibrados a partir de comparações públicas de acurácia: fontes
-  // locais de alta resolução e o blend oficial (quando disponível) são os
-  // mais confiáveis pra máxima de curto prazo; o ECMWF é o melhor modelo
-  // global "cru", mas em resolução mais grosseira; o GFS ensemble entra
-  // sobretudo como sinal de INCERTEZA (o quão aberto está o resultado), não
-  // como palpite pontual confiável -- por isso cada membro pesa pouco.
   const OPEN_METEO_ENSEMBLE_API = "https://ensemble-api.open-meteo.com/v1/ensemble";
   const OPEN_METEO_FORECAST_API = "https://api.open-meteo.com/v1/forecast";
   const NWS_API = "https://api.weather.gov";
-  const GFS_MEMBER_WEIGHT = 0.3;   // peso de CADA membro do ensemble (não do bloco inteiro)
+  const GFS_MEMBER_WEIGHT = 0.3;
   const WEIGHT_LOCAL_HIRES_TODAY = 8;
   const WEIGHT_LOCAL_HIRES_TOMORROW = 4;
   const WEIGHT_ECMWF = 6;
   const WEIGHT_NWS_OFFICIAL = 8;
 
-  // Dois conceitos distintos, que não devem se confundir:
-  //
-  // TYPICAL_PEAK_HOUR -- horário local em que a máxima (meio da tarde) ou a
-  // mínima (logo após o nascer do sol) TIPICAMENTE ocorre. É só informativo,
-  // usado no selo "pré/pós-pico" da tira de relógios. Regra geral: a máxima
-  // diária bate por volta de 14h-16h (usamos 15h como referência), a mínima
-  // logo depois do amanhecer (usamos 6h). Isso é uma aproximação -- em áreas
-  // de brisa marítima o pico pode ser mais cedo, em áreas continentais mais
-  // tarde -- não é o horário exato de nenhuma cidade específica.
-  //
-  // EXTREME_CUTOFF_HOUR -- horário de CORTE DE CONFIANÇA usado só no modelo
-  // climático (buildMemberList): antes dele, ainda adiciono margem extra de
-  // incerteza no combinado, porque a máxima/mínima pode não ter batido de
-  // verdade ainda; depois dele, considero o valor observado até agora
-  // confiável o bastante pra não precisar de margem. Esse corte é
-  // deliberadamente mais tarde que o pico típico (17h vs ~15h pra máxima),
-  // como uma folga de segurança -- NÃO é "a hora do pico" e não deve ser
-  // exibido como se fosse.
   const TYPICAL_PEAK_HOUR = { max: 15, min: 6 };
   const EXTREME_CUTOFF_HOUR = { max: 17, min: 8 };
 
-  // ==========================================================================
-  // "NOSSO MODELO" -- porta de previsao_hoje_faixas.py (persistência
-  // histórica). Usa a Weather Company API (api.weather.com), fixo em
-  // Miami/KMIA -- é o modelo validado nas simulações de backtest, não um
-  // modelo meteorológico numérico. Se o navegador bloquear a chamada por
-  // CORS (comum em APIs comerciais que não liberam acesso direto do
-  // browser), o painel mostra uma mensagem de erro clara em vez de quebrar
-  // o resto da página.
-  // ==========================================================================
   const TWC_API_KEY = "f6d2efe5720d47ea92efe5720df7eaa8";
   const TWC_LOCATION_ID = "KMIA:9:US";
   const TWC_UNITS = "e";
@@ -1753,7 +543,7 @@
   const TWC_INDICE_NUVENS = { CLR: 0, SKC: 0, FEW: 1, SCT: 2, BKN: 3, OVC: 4, VV: 4 };
   const TWC_INICIO_CONFIANCA_OBSERVADO = 12;
   const TWC_FIM_CONFIANCA_OBSERVADO = 18;
-  const TWC_SIGMA_ERRO = 1.8; // desvio típico do modelo (°F), calibrado pelo backtest histórico
+  const TWC_SIGMA_ERRO = 1.8;
 
   function twcHistUrl(dateStr) {
     return `https://api.weather.com/v1/location/${TWC_LOCATION_ID}/observations/historical.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}&startDate=${dateStr}&endDate=${dateStr}`;
@@ -1804,9 +594,7 @@
 
   function twcHoraDecimal(tsSeconds) {
     const date = new Date(tsSeconds * 1000);
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: TWC_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-    }).formatToParts(date);
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: TWC_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
     const map = {};
     parts.forEach((p) => { map[p.type] = p.value; });
     return { hora: parseInt(map.hour, 10) + parseInt(map.minute, 10) / 60, date };
@@ -1978,11 +766,6 @@
     return `${vizinhaBase}-${vizinhaBase + largura - 1}°F`;
   }
 
-  // Função erro (erf) via aproximação de Abramowitz & Stegun -- usada pra
-  // montar uma distribuição normal em torno da estimativa (sigma calibrado
-  // pelo erro histórico do backtest), e daí estimar a probabilidade de a
-  // máxima cair em cada faixa de 2°F, do mesmo jeito que o painel de clima
-  // já faz com os modelos meteorológicos.
   function erf(x) {
     const sign = x < 0 ? -1 : 1;
     x = Math.abs(x);
@@ -2063,10 +846,7 @@
     };
   }
 
-  // ---------------------------------------------------------------------
-  // RENDER — "Nosso modelo": badges de faixa, gráfico canvas, cross-ref
-  // ---------------------------------------------------------------------
-  let ownModel = null; // último resultado de twcPrever(), guardado pra redesenhar no resize e cruzar com a escada
+  let ownModel = null;
 
   const elOwn = {
     section: document.getElementById("ownModelSection"),
@@ -2119,7 +899,6 @@
     const corEstimativa = cssVar("--accent-cold") || "#4c8dff";
     const fontMono = "10px 'IBM Plex Mono', monospace";
 
-    // grade horizontal (temperatura) -- 4 linhas guia
     ctx.strokeStyle = corHairline;
     ctx.lineWidth = 1;
     ctx.font = fontMono;
@@ -2137,7 +916,6 @@
       ctx.fillText(`${Math.round(temp)}°`, padL - 6, y);
     }
 
-    // eixo x (horas) -- marca de 4 em 4h
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     for (let hh = 0; hh <= 24; hh += 4) {
@@ -2145,7 +923,6 @@
       ctx.fillText(String(hh), x, h - padB + 5);
     }
 
-    // linha da estimativa (pontilhada, horizontal)
     ctx.save();
     ctx.setLineDash([4, 3]);
     ctx.strokeStyle = corEstimativa;
@@ -2182,7 +959,6 @@
     drawSeries(serieOntem, corOntem, true, 1.4);
     drawSeries(serieHoje, corHoje, false, 2.2);
 
-    // destaque do último ponto de hoje
     if (serieHoje.length) {
       const ultimo = serieHoje[serieHoje.length - 1];
       const x = xOf(ultimo.hora), y = yOf(ultimo.temp);
@@ -2198,12 +974,10 @@
       ctx.restore();
     }
 
-    // moldura sutil
     ctx.strokeStyle = corHairline;
     ctx.lineWidth = 1;
     ctx.strokeRect(padL, padT, plotW, plotH);
 
-    // legenda (fora do canvas, em HTML, pra ficar acessível/selecionável)
     if (elOwn.legend) {
       elOwn.legend.innerHTML = `
         <span><span class="swatch" style="background:${corOntem};"></span>Ontem</span>
@@ -2224,7 +998,6 @@
     const { estimativa } = ownModel;
     const rows = Object.entries(state);
     if (!rows.length) {
-      // sem mercado conectado -- mostra uma distribuição genérica em torno da estimativa
       const base = Math.round(estimativa) - (Math.round(estimativa) % TWC_LARGURA_FAIXA);
       const faixasGenericas = [-2, 0, 2].map((offset) => {
         const low = base + offset, high = low + TWC_LARGURA_FAIXA - 1;
@@ -2329,9 +1102,6 @@
 
   if (elOwn.refreshBtn) elOwn.refreshBtn.addEventListener("click", loadOwnModel);
 
-  // ==========================================================================
-  // ELEMENTOS DA PÁGINA
-  // ==========================================================================
   const el = {
     form: document.getElementById("connectForm"),
     slugInput: document.getElementById("slugInput"),
@@ -2360,50 +1130,31 @@
     statRoi: document.getElementById("statRoi"),
     allocTable: document.getElementById("allocTable"),
     allocRows: document.getElementById("allocRows"),
-    weatherSection: document.getElementById("weatherSection"),
-    weatherHeading: document.getElementById("weatherHeading"),
-    weatherSub: document.getElementById("weatherSub"),
     citySelect: document.getElementById("citySelect"),
     cityClocksRow: document.getElementById("cityClocksRow"),
     toggleCityClocksBtn: document.getElementById("toggleCityClocksBtn"),
     extremeSelect: document.getElementById("extremeSelect"),
-    unitSelect: document.getElementById("unitSelect"),
     daySelect: document.getElementById("daySelect"),
-    refreshWeatherBtn: document.getElementById("refreshWeatherBtn"),
-    weatherCurrent: document.getElementById("weatherCurrent"),
-    weatherGrid: document.getElementById("weatherGrid"),
-    combinedRangeBox: document.getElementById("combinedRangeBox"),
-    combinedBuckets: document.getElementById("combinedBuckets"),
-    weatherUpdated: document.getElementById("weatherUpdated"),
     topRangeSummary: document.getElementById("topRangeSummary"),
-    topRangeValue: document.getElementById("topRangeValue"),
+
     statusDot: document.getElementById("statusDot"),
     statusText: document.getElementById("statusText"),
   };
 
-  // ==========================================================================
-  // ESTADO EM MEMÓRIA
-  // ==========================================================================
   let ws = null;
   let keepaliveTimer = null;
   let reconnectTimer = null;
   let intentionalClose = false;
-  let state = {}; // token_id -> { label, bestBid, bestAsk, lastTrade, updatedAt, color, bounds }
+  let state = {};
 
   let currentCity = CITIES[DEFAULT_CITY_KEY];
-  let displayUnit = currentCity.defaultUnit; // "F" ou "C" -- só afeta a EXIBIÇÃO do painel de clima
-  let extremeMode = currentCity.defaultExtreme; // "max" ou "min" -- muda O QUE é modelado (refaz a busca) E a palavra do slug (highest/lowest)
-  let dayOffset = 0; // 0 = hoje, 1 = amanhã, ... -- usado tanto pro slug quanto pra data buscada no clima
+  let displayUnit = currentCity.defaultUnit;
+  let extremeMode = currentCity.defaultExtreme;
+  let dayOffset = 0;
 
-  // clima: guarda os "membros" (cenários de máxima) do modelo combinado mais
-  // recente, pra poder cruzar com as faixas do mercado sempre que qualquer
-  // um dos dois (clima ou mercado) terminar de carregar.
-  let weatherMembers = null;   // { members: [{value, source}], addedMargin, sources, isToday }
+  let weatherMembers = null;
   let weatherLoading = false;
 
-  // ==========================================================================
-  // UTILITÁRIOS DE UI
-  // ==========================================================================
   function showError(text) {
     el.errorMsg.textContent = text;
     el.errorMsg.classList.add("show");
@@ -2424,21 +1175,9 @@
     el.statusText.textContent = text;
   }
 
-  // ---------------------------------------------------------------------
-  // Montagem automática do slug -- o formato observado na Polymarket é
-  // sempre {highest|lowest}-temperature-in-{cidade}-on-{mês}-{dia}-{ano},
-  // com o mês em inglês minúsculo e o dia sem zero à esquerda. Em vez de
-  // colar isso manualmente, geramos a partir de cidade + extremo + dia
-  // escolhidos nos seletores, sempre que qualquer um deles muda.
-  // ---------------------------------------------------------------------
   function getSlugDateParts(offsetDays) {
     const d = new Date(Date.now() + offsetDays * 86400000);
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: currentCity.tz,
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).formatToParts(d);
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: currentCity.tz, year: "numeric", month: "long", day: "numeric" }).formatToParts(d);
     const map = {};
     parts.forEach((p) => { map[p.type] = p.value; });
     return { monthName: (map.month || "").toLowerCase(), day: map.day, year: map.year };
@@ -2454,17 +1193,10 @@
     el.slugInput.value = buildSlug();
   }
 
-  // ---------------------------------------------------------------------
-  // Seletor de dia -- opções de hoje até +6 dias, cada uma rotulada com a
-  // data real (no fuso da cidade escolhida), já que o rótulo "amanhã"
-  // sozinho não deixa claro qual dia vira o slug.
-  // ---------------------------------------------------------------------
   const DAY_OFFSET_COUNT = 7;
   function dayOptionLabel(offsetDays) {
     const d = new Date(Date.now() + offsetDays * 86400000);
-    const dateLabel = d.toLocaleDateString("pt-BR", {
-      timeZone: currentCity.tz, day: "numeric", month: "short",
-    });
+    const dateLabel = d.toLocaleDateString("pt-BR", { timeZone: currentCity.tz, day: "numeric", month: "short" });
     if (offsetDays === 0) return `hoje (${dateLabel})`;
     if (offsetDays === 1) return `amanhã (${dateLabel})`;
     return `+${offsetDays} dias (${dateLabel})`;
@@ -2479,21 +1211,6 @@
     el.daySelect.value = String(dayOffset);
   }
 
-  // ---------------------------------------------------------------------
-  // Tira de horários locais -- por padrão mostra só o relógio da cidade
-  // selecionada (cityClocksExpanded = false); clicando em "ver todas as
-  // cidades" expande pra grade com o relógio de cada cidade suportada, com
-  // a ativa destacada. Atualizado a cada segundo (setInterval abaixo).
-  // Cada fuso é lido direto de CITIES[].tz via
-  // toLocaleTimeString/toLocaleDateString, então segue corretamente o
-  // horário de verão de cada lugar sem precisar de tabela manual. Cada
-  // relógio também mostra se aquela cidade já passou do horário TÍPICO em
-  // que o extremo do dia (máxima ou mínima, conforme o seletor "Extremo")
-  // costuma ocorrer -- TYPICAL_PEAK_HOUR, uma aproximação geral (~15h pra
-  // máxima, ~6h pra mínima), não o horário de corte de confiança que o
-  // modelo climático usa internamente (esse é outro número, mais tarde,
-  // com outro propósito -- ver EXTREME_CUTOFF_HOUR).
-  // ---------------------------------------------------------------------
   let cityClocksExpanded = false;
 
   function renderCityClocks() {
@@ -2505,12 +1222,8 @@
 
     el.cityClocksRow.className = "city-clocks" + (cityClocksExpanded ? "" : " single");
     el.cityClocksRow.innerHTML = citiesToShow.map((c) => {
-      const time = now.toLocaleTimeString("pt-BR", {
-        timeZone: c.tz, hour: "2-digit", minute: "2-digit", second: "2-digit",
-      });
-      const date = now.toLocaleDateString("pt-BR", {
-        timeZone: c.tz, weekday: "short", day: "2-digit", month: "2-digit",
-      });
+      const time = now.toLocaleTimeString("pt-BR", { timeZone: c.tz, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const date = now.toLocaleDateString("pt-BR", { timeZone: c.tz, weekday: "short", day: "2-digit", month: "2-digit" });
       const isActive = c.key === currentCity.key;
       const localHour = cityLocalHour(c.tz);
       const passedPeak = localHour >= peakHour;
@@ -2528,9 +1241,7 @@
     }).join("");
 
     if (el.toggleCityClocksBtn) {
-      el.toggleCityClocksBtn.textContent = cityClocksExpanded
-        ? "mostrar só a cidade selecionada"
-        : "ver todas as cidades";
+      el.toggleCityClocksBtn.textContent = cityClocksExpanded ? "mostrar só a cidade selecionada" : "ver todas as cidades";
     }
   }
 
@@ -2541,25 +1252,15 @@
     });
   }
 
-  // ---------------------------------------------------------------------
-  // Seletor de cidade -- popula o <select> a partir de CITIES e atualiza
-  // todos os textos/estado dependentes de localização quando muda.
-  // ---------------------------------------------------------------------
   function populateCitySelect() {
-    el.citySelect.innerHTML = Object.values(CITIES)
-      .map((c) => `<option value="${c.key}">${c.label}</option>`)
-      .join("");
+    el.citySelect.innerHTML = Object.values(CITIES).map((c) => `<option value="${c.key}">${c.label}</option>`).join("");
     el.citySelect.value = currentCity.key;
-    el.unitSelect.value = displayUnit;
     el.extremeSelect.value = extremeMode;
   }
 
   function applyCityUI() {
-    const extremeWord = extremeMode === "min" ? "mínima" : "máxima";
-    el.weatherHeading.textContent = `Previsão do tempo — ${currentCity.label} (${currentCity.stationLabel}) · ${extremeWord} diária`;
-    el.weatherSub.innerHTML = `
-      -
-    `;
+    // painel de clima visual removido -- nada a atualizar aqui além do
+    // que já é feito por updateSlugInput()/renderCityClocks()/loadWeather()
   }
 
   el.citySelect.addEventListener("change", () => {
@@ -2568,30 +1269,24 @@
     currentCity = next;
     displayUnit = currentCity.defaultUnit;
     extremeMode = currentCity.defaultExtreme;
-    el.unitSelect.value = displayUnit;
     el.extremeSelect.value = extremeMode;
     applyCityUI();
-    populateDaySelect(); // rótulos de data dependem do fuso da cidade
+    populateDaySelect();
     updateSlugInput();
-    renderCityClocks(); // atualiza qual relógio fica destacado
+    renderCityClocks();
     weatherMembers = null;
     loadWeather(dayOffset);
-    connectWithSlug(el.slugInput.value); // reconecta automaticamente na nova cidade
-  });
-
-  el.unitSelect.addEventListener("change", () => {
-    displayUnit = el.unitSelect.value;
-    rerenderWeatherDisplay();
+    connectWithSlug(el.slugInput.value);
   });
 
   el.extremeSelect.addEventListener("change", () => {
     extremeMode = el.extremeSelect.value;
     applyCityUI();
     updateSlugInput();
-    renderCityClocks(); // indicador de pré/pós-pico depende do extremo selecionado
+    renderCityClocks();
     weatherMembers = null;
     loadWeather(dayOffset);
-    connectWithSlug(el.slugInput.value); // reconecta automaticamente no novo extremo
+    connectWithSlug(el.slugInput.value);
   });
 
   el.daySelect.addEventListener("change", () => {
@@ -2599,13 +1294,9 @@
     updateSlugInput();
     weatherMembers = null;
     loadWeather(dayOffset);
-    connectWithSlug(el.slugInput.value); // reconecta automaticamente no novo dia
+    connectWithSlug(el.slugInput.value);
   });
 
-
-  // ==========================================================================
-  // PARTE 1 — BUSCA DAS FAIXAS NA GAMMA API (uma vez, por REST)
-  // ==========================================================================
   async function fetchEventYesTokens(slug) {
     const url = `${GAMMA_API}/events?slug=${encodeURIComponent(slug)}`;
     let data;
@@ -2663,9 +1354,6 @@
     return options;
   }
 
-  // ==========================================================================
-  // PARSE DAS FAIXAS (só pra ordenar e colorir frio -> quente)
-  // ==========================================================================
   function parseBucketLow(label) {
     const text = label || "";
     let m = text.match(/(\d+)\s*-\s*(\d+)/);
@@ -2673,26 +1361,16 @@
     m = text.match(/(\d+)\s*°?F?\s*(or\s*(above|higher|more)|ou\s*(mais|acima))/i);
     if (m) return parseFloat(m[1]);
     m = text.match(/(below|under|abaixo|menos|or\s*below)\D*(\d+)/i);
-    if (m) return parseFloat(m[2]) - 1; // fica logo abaixo da faixa seguinte
+    if (m) return parseFloat(m[2]) - 1;
     m = text.match(/(\d+)/);
     if (m) return parseFloat(m[1]);
     return 0;
   }
 
-  // Detecta se o rótulo da faixa (como vem direto da Polymarket) está em
-  // °C ou °F. O mercado de Miami resolve em °F ("90-91°F"), o de Seul
-  // resolve em °C ("22°C", "15°C or below") -- não dá pra assumir uma
-  // unidade fixa, tem que ler do próprio texto.
   function detectBucketUnit(label) {
     return /°?\s*c\b/i.test(label || "") ? "C" : "F";
   }
 
-  // Equivalente ao parse_bucket_bounds() do miami_ladder_selector.py --
-  // extrai (low, high) e SEMPRE devolve em °F, convertendo de °C quando
-  // necessário -- é a unidade em que busco os modelos de clima, então as
-  // comparações de probabilidade (probabilityForBucket) ficam corretas
-  // não importa em que unidade o mercado conectado resolve.
-  // high = null significa "sem teto" (ex: "100°F or higher").
   function parseBucketBounds(label) {
     const text = label || "";
     const unit = detectBucketUnit(text);
@@ -2704,14 +1382,10 @@
     if (m) return { low: conv(parseFloat(m[1])), high: conv(parseFloat(m[2])) };
     m = text.match(/(\d+)\s*°?\s*[FC]?\s*or\s*(above|higher|more)/i);
     if (m) return { low: conv(parseFloat(m[1])), high: null };
-    // formato real da Polymarket: o número vem ANTES da palavra-chave
-    // (ex: "81°F or below", "15°C or below"), diferente de "below 81"
     m = text.match(/(\d+)\s*°?\s*[FC]?\s*or\s*(below|under|less)/i);
     if (m) return { low: 0, high: conv(parseFloat(m[1])) };
     m = text.match(/(below|under|less than)\s*(\d+)/i);
     if (m) return { low: 0, high: conv(parseFloat(m[2])) };
-    // bin de um único grau, ex: "22°C" ou "88°F" -- comum no mercado de
-    // Seul, onde cada faixa é exatamente um grau em vez de um intervalo
     m = text.match(/(\d+)\s*°?\s*[FC]?\s*$/i);
     if (m) return { low: conv(parseFloat(m[1])), high: conv(parseFloat(m[1])) };
     return { low: null, high: null };
@@ -2720,7 +1394,6 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
 
   function colorForRank(t) {
-    // t entre 0 (mais fria) e 1 (mais quente); interpola nos GRADIENT_STOPS
     let lo = GRADIENT_STOPS[0], hi = GRADIENT_STOPS[GRADIENT_STOPS.length - 1];
     for (let i = 0; i < GRADIENT_STOPS.length - 1; i++) {
       if (t >= GRADIENT_STOPS[i].t && t <= GRADIENT_STOPS[i + 1].t) {
@@ -2734,18 +1407,9 @@
     return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
   }
 
-  // ==========================================================================
-  // PREVISÃO DO TEMPO (informativa) — porta do miami_ladder_selector.py:
-  // GFS ensemble + modelo local de alta resolução + ECMWF + previsão oficial
-  // do NWS (só onde há cobertura) + piso da observação real, todos
-  // combinados num modelo ponderado. NADA aqui marca/desmarca faixas ou
-  // entra na conta de arbitragem -- só alimenta o painel informativo e as
-  // etiquetas "modelo: X%" nas linhas.
-  // ==========================================================================
-
   function cityDateStr(offsetDays) {
     const now = new Date(Date.now() + offsetDays * 86400000);
-    return now.toLocaleDateString("en-CA", { timeZone: currentCity.tz }); // YYYY-MM-DD
+    return now.toLocaleDateString("en-CA", { timeZone: currentCity.tz });
   }
 
   function cityLocalHour(tz) {
@@ -2753,14 +1417,8 @@
     return parseInt(s, 10);
   }
 
-  // Chave "YYYY-MM-DDTHH" da hora local atual num fuso -- usada pra filtrar,
-  // dentro do array horário retornado pelos modelos, só as horas que já
-  // passaram (comparação de string funciona porque o formato é sempre
-  // zero-padded e ISO-like, igual aos timestamps que a Open-Meteo devolve).
   function nowLocalHourKey(tz) {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
-    }).formatToParts(new Date());
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
     const map = {};
     parts.forEach((p) => { map[p.type] = p.value; });
     return `${map.year}-${map.month}-${map.day}T${map.hour}`;
@@ -2774,18 +1432,12 @@
     }
   }
 
-  // aplica o extremo certo (máxima ou mínima) sobre uma lista de valores,
-  // conforme o modo selecionado no painel
   function extremeOf(values, mode) {
     return mode === "min" ? Math.min(...values) : Math.max(...values);
   }
 
   async function fetchGfsEnsembleExtremes(dateStr, mode) {
-    const params = new URLSearchParams({
-      latitude: currentCity.lat, longitude: currentCity.lon, hourly: "temperature_2m",
-      models: "gfs_seamless", temperature_unit: "fahrenheit",
-      timezone: currentCity.tz, forecast_days: "10",
-    });
+    const params = new URLSearchParams({ latitude: currentCity.lat, longitude: currentCity.lon, hourly: "temperature_2m", models: "gfs_seamless", temperature_unit: "fahrenheit", timezone: currentCity.tz, forecast_days: "10" });
     try {
       const resp = await fetch(`${OPEN_METEO_ENSEMBLE_API}?${params}`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -2810,11 +1462,7 @@
   }
 
   async function fetchSingleModel(dateStr, model, mode) {
-    const params = new URLSearchParams({
-      latitude: currentCity.lat, longitude: currentCity.lon, hourly: "temperature_2m",
-      current: "temperature_2m", temperature_unit: "fahrenheit",
-      timezone: currentCity.tz, forecast_days: "10",
-    });
+    const params = new URLSearchParams({ latitude: currentCity.lat, longitude: currentCity.lon, hourly: "temperature_2m", current: "temperature_2m", temperature_unit: "fahrenheit", timezone: currentCity.tz, forecast_days: "10" });
     if (model) params.set("models", model);
     try {
       const resp = await fetch(`${OPEN_METEO_FORECAST_API}?${params}`);
@@ -2825,7 +1473,7 @@
       const temps = hourly.temperature_2m || [];
       const nowKey = nowLocalHourKey(currentCity.tz);
       const dayVals = [];
-      const dayValsSoFar = []; // só as horas de dateStr que já passaram -- aproximação de "quanto já bateu até agora"
+      const dayValsSoFar = [];
       times.forEach((t, i) => {
         if (t.startsWith(dateStr) && temps[i] !== null && temps[i] !== undefined) {
           dayVals.push(temps[i]);
@@ -2842,15 +1490,9 @@
     }
   }
 
-  // Fontes locais americanas (NWS) -- só chamadas quando currentCity.hasNws
-  // é true, já que o National Weather Service só cobre os EUA. Pra outras
-  // cidades (ex: Seul, Londres) essas três funções simplesmente não são
-  // chamadas e o resto do pipeline já trata os valores ausentes como null.
   async function fetchNwsPointMetadata() {
     try {
-      const resp = await fetch(`${NWS_API}/points/${currentCity.lat},${currentCity.lon}`, {
-        headers: { Accept: "application/geo+json" },
-      });
+      const resp = await fetch(`${NWS_API}/points/${currentCity.lat},${currentCity.lon}`, { headers: { Accept: "application/geo+json" } });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       const props = data.properties || {};
@@ -2868,13 +1510,6 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       const periods = (data.properties || {}).periods || [];
-      // pra máxima, usamos o período diurno ("Today", isDaytime=true); pra
-      // mínima, o período noturno que COMEÇA na noite daquele mesmo dia
-      // (ex: "Friday Night" começando às 18h de dateStr) -- é essa noite
-      // que produz a mínima atribuída a dateStr na maioria das convenções
-      // de estação (mínima do dia = mais fria entre 00h e 24h locais,
-      // tipicamente batida de madrugada, já dentro do período que começou
-      // na véspera à noite).
       const wantDaytime = mode !== "min";
       for (const p of periods) {
         if (!p.startTime) continue;
@@ -2909,9 +1544,7 @@
   async function fetchNwsCurrentAndExtremeToday(stationId, dateStr, mode) {
     if (!stationId) return { current: null, observedExtreme: null };
     try {
-      const resp = await fetch(`${NWS_API}/stations/${stationId}/observations?limit=200`, {
-        headers: { Accept: "application/geo+json" },
-      });
+      const resp = await fetch(`${NWS_API}/stations/${stationId}/observations?limit=200`, { headers: { Accept: "application/geo+json" } });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       const features = data.features || [];
@@ -2940,9 +1573,6 @@
       fetchSingleModel(dateStr, "ecmwf_ifs025", mode),
     ]);
 
-    // fontes do NWS só existem pra cidades dos EUA -- em outras cidades
-    // ficam null e o resto do pipeline (buildMemberList, render) já ignora
-    // fontes ausentes automaticamente.
     let nwsOfficialExtreme = null, stationId = null, nwsCurrent = null, nwsObservedExtreme = null;
     if (currentCity.hasNws) {
       const pointMeta = await fetchNwsPointMetadata();
@@ -2953,12 +1583,6 @@
       nwsObservedExtreme = obs.observedExtreme;
     }
 
-    // "já atingido até agora" -- prioriza a observação real do NWS (só
-    // cidades dos EUA); onde não há estação, cai pra uma aproximação via
-    // modelo (alta resolução, depois ECMWF), usando só as horas já
-    // passadas do dia dentro do próprio array horário buscado acima. Não é
-    // uma observação de verdade, mas é a melhor aproximação disponível pra
-    // cidades como Seul e Londres.
     const soFarExtreme = nwsObservedExtreme ?? hires.soFar ?? ecmwf.soFar ?? null;
     const soFarIsReal = nwsObservedExtreme !== null && nwsObservedExtreme !== undefined;
 
@@ -2973,19 +1597,6 @@
     };
   }
 
-  // Réplica de build_member_list() do script Python, mas com peso EXPLÍCITO
-  // por membro (cada fonte de valor único entra UMA vez com seu peso; cada
-  // membro do GFS entra individualmente com peso pequeno) -- em vez do
-  // esquema antigo de "duplicar a fonte N vezes", que fazia o GFS (com ~31
-  // membros a peso 1) dominar sozinho a mistura mesmo sendo a fonte mais
-  // grosseira. Aplica o "piso/teto" da observação real de hoje quando ela
-  // já supera as previsões (na direção do extremo escolhido), e injeta uma
-  // margem de incerteza proporcional se ainda não passou o horário em que o
-  // extremo do dia costuma se firmar (tarde pra máxima, madrugada pra
-  // mínima) -- evita achar que já "sabe" o resultado só porque as previsões
-  // estão desatualizadas. Em cidades sem estação do NWS não há observação
-  // real disponível, então esse piso/teto simplesmente não se aplica e o
-  // modelo fica só com as previsões.
   function buildMemberList(sources, isToday, localHour, mode) {
     let members = (sources.gfsMembers || []).map((v) => ({ value: v, source: "gfs", weight: GFS_MEMBER_WEIGHT }));
 
@@ -3000,16 +1611,8 @@
       members.push({ value: sources.nwsOfficialExtreme, source: "nws_oficial", weight: WEIGHT_NWS_OFFICIAL });
     }
 
-    // pra máxima, "observado" corrige o modelo pra CIMA (o real já bateu
-    // mais quente do que a previsão); pra mínima, corrige pra BAIXO (o
-    // real já bateu mais frio do que a previsão)
     const correctForObserved = mode === "min" ? Math.min : Math.max;
 
-    // usa a observação real do NWS quando existe; em cidades sem estação
-    // (Seul, Londres) cai pra aproximação via modelo (sources.soFarExtreme,
-    // calculada só com as horas já passadas do dia) -- menos confiável,
-    // então isso fica registrado em observedIsReal pra quem for exibir o
-    // resultado (ex: o texto da margem de incerteza).
     let collapsed = false;
     const observedExtreme = isToday ? sources.soFarExtreme : null;
     const observedIsReal = isToday && sources.soFarIsReal === true;
@@ -3024,18 +1627,12 @@
       }
     }
 
-    // máxima ainda incerta enquanto o dia esquenta (até ~17h); mínima ainda
-    // incerta enquanto a madrugada esfria (até ~8h, quando o sol já nasceu
-    // na maioria das latitudes/estações do ano)
     const extremeCutoffHour = EXTREME_CUTOFF_HOUR[mode] ?? 17;
     const stillTimeForExtreme = localHour !== null && localHour !== undefined && localHour < extremeCutoffHour;
     const marginSign = mode === "min" ? -1 : 1;
     let addedMargin = false;
     if (collapsed && stillTimeForExtreme) {
       const totalWeight = members.reduce((acc, m) => acc + m.weight, 0);
-      // margem proporcional ao peso total já presente, não à contagem de
-      // membros -- assim continua fazendo sentido independente de quantos
-      // membros brutos vieram do GFS
       members.push({ value: observedExtreme + marginSign * 1.0, source: "margem_incerteza", weight: Math.max(0.5, totalWeight * 0.15) });
       members.push({ value: observedExtreme + marginSign * 2.0, source: "margem_incerteza", weight: Math.max(0.2, totalWeight * 0.05) });
       addedMargin = true;
@@ -3081,11 +1678,6 @@
     return sortedValues[lo] * (1 - frac) + sortedValues[hi] * frac;
   }
 
-  // Percentil ponderado -- usado no range combinado, onde cada "cenário"
-  // (membro) carrega um peso diferente conforme a confiabilidade da fonte.
-  // Usa o ponto CENTRAL de cada item na CDF acumulada (cum + peso/2, sobre
-  // o peso total) -- é o que faz esta função se reduzir ao percentile()
-  // comum quando todos os pesos são iguais, em vez de ficar deslocada.
   function weightedPercentile(members, p) {
     if (!members || members.length === 0) return null;
     const sorted = [...members].sort((a, b) => a.value - b.value);
@@ -3113,206 +1705,33 @@
     return sorted[sorted.length - 1].value;
   }
 
-  // ---------------------------------------------------------------------
-  // RENDER — painel de clima
-  // ---------------------------------------------------------------------
   function cToF(c) { return (c * 9) / 5 + 32; }
   function fToC(f) { return ((f - 32) * 5) / 9; }
 
-  // valor bruto sempre chega aqui em °F (é a unidade em que busco todos os
-  // modelos), e é convertido pra exibição conforme displayUnit -- o cálculo
-  // interno (probabilidades, comparação com faixas do mercado) nunca usa
-  // esta função, só a renderização.
-  function convertForDisplay(fahrenheit) {
-    return displayUnit === "C" ? fToC(fahrenheit) : fahrenheit;
-  }
-  function unitSuffix() {
-    return displayUnit === "C" ? "°C" : "°F";
-  }
-  function fmtTemp(fahrenheit, decimals) {
-    if (fahrenheit === null || fahrenheit === undefined || Number.isNaN(fahrenheit)) return null;
-    return `${convertForDisplay(fahrenheit).toFixed(decimals === undefined ? 1 : decimals)}${unitSuffix()}`;
-  }
-
-  function renderWeatherCurrent(sources) {
-    const current = [sources.nwsCurrent, sources.hiresCurrent, sources.ecmwfCurrent]
-      .find((v) => v !== null && v !== undefined);
-    const box = el.weatherCurrent;
-    if (current === undefined || current === null) {
-      box.innerHTML = `<span class="temp na">—</span><span class="meta">temperatura atual indisponível</span>`;
-      return;
-    }
-    box.innerHTML = `
-      <span class="temp">${convertForDisplay(current).toFixed(1)}<span class="unit">${unitSuffix()}</span></span>
-      <span class="meta">agora em ${currentCity.label} (${currentCity.stationLabel})${sources.nwsCurrent !== null && sources.nwsCurrent !== undefined ? " · observação NWS" : " · modelo"}</span>
-    `;
-  }
-
-  function weatherCard(label, value, extra, badge) {
-    const hasValue = value !== null && value !== undefined;
-    const badgeHtml = badge ? `<span class="src-badge tier-${badge.tier}">${badge.text}</span>` : "";
-    return `
-      <div class="weather-card">
-        <div class="src-label">${label}${badgeHtml}</div>
-        <div class="src-value ${hasValue ? "" : "na"}">${hasValue ? value : "indisponível"}</div>
-        ${extra ? `<div class="src-extra">${extra}</div>` : ""}
-      </div>
-    `;
-  }
-
-  // Selos de confiança -- resumo da pesquisa: modelos locais de alta
-  // resolução e o blend oficial (NBM + correção contra observação, onde
-  // disponível) são os mais confiáveis pra máxima de curto prazo; ECMWF é o
-  // melhor modelo global "cru", mas em resolução mais grosseira; o GFS
-  // ensemble serve sobretudo pra mostrar incerteza (o range), não como
-  // palpite pontual.
-  const BADGE_GFS = { tier: "caution", text: "incerteza, não previsão pontual" };
-  const BADGE_HIRES = { tier: "high", text: "alta confiança (curto prazo)" };
-  const BADGE_ECMWF = { tier: "mid", text: "referência global" };
-  const BADGE_NWS = { tier: "high", text: "blend + observação real" };
-  const BADGE_OBS = { tier: "obs", text: "dado real, não previsão" };
-  const BADGE_OBS_APPROX = { tier: "caution", text: "aproximado (sem estação aqui)" };
-
-  function renderWeatherGrid(sources, isToday, mode) {
-    const gfs = sources.gfsMembers || [];
-    let gfsCard;
-    if (gfs.length) {
-      const sorted = [...gfs].sort((a, b) => a - b);
-      gfsCard = weatherCard(
-        `GFS ensemble (${gfs.length} membros)`,
-        fmtTemp(percentile(sorted, 50)),
-        `faixa: ${fmtTemp(sorted[0], 0)} – ${fmtTemp(sorted[sorted.length - 1], 0)}`,
-        BADGE_GFS
-      );
-    } else {
-      gfsCard = weatherCard(`GFS ensemble`, null, null, BADGE_GFS);
-    }
-
-    const hiresCard = weatherCard(
-      "Alta resolução (auto)",
-      fmtTemp(sources.hiresExtreme),
-      sources.hiresCurrent !== null && sources.hiresCurrent !== undefined ? `agora: ${fmtTemp(sources.hiresCurrent)}` : null,
-      BADGE_HIRES
-    );
-    const ecmwfCard = weatherCard(
-      "ECMWF",
-      fmtTemp(sources.ecmwfExtreme),
-      sources.ecmwfCurrent !== null && sources.ecmwfCurrent !== undefined ? `agora: ${fmtTemp(sources.ecmwfCurrent)}` : null,
-      BADGE_ECMWF
-    );
-
-    let nwsCard = "";
-    if (currentCity.hasNws) {
-      nwsCard = weatherCard("NWS oficial", fmtTemp(sources.nwsOfficialExtreme), null, BADGE_NWS);
-    }
-
-    let obsCard = "";
-    if (isToday) {
-      const hasReal = sources.nwsObservedExtreme !== null && sources.nwsObservedExtreme !== undefined;
-      const label = mode === "min" ? "Mínima já atingida (até agora)" : "Máxima já atingida (até agora)";
-      const extra = hasReal
-        ? (sources.nwsStation ? `estação ${sources.nwsStation}` : null)
-        : "via modelo, não é observação oficial";
-      obsCard = weatherCard(
-        label,
-        fmtTemp(sources.soFarExtreme),
-        extra,
-        hasReal ? BADGE_OBS : BADGE_OBS_APPROX
-      );
-    }
-
-    el.weatherGrid.innerHTML = gfsCard + hiresCard + ecmwfCard + nwsCard + obsCard;
-  }
-
-  function renderCombinedRange(memberResult) {
-    const members = memberResult.members;
-    if (!members.length) {
-      el.combinedRangeBox.innerHTML = `<p class="range-note">Nenhuma fonte respondeu ainda.</p>`;
-      renderTopRangeSummary(memberResult, null, null);
-      return;
-    }
-    const median = weightedPercentile(members, 50);
-    const lo68 = weightedPercentile(members, 16);
-    const hi68 = weightedPercentile(members, 84);
-    const values = members.map((m) => m.value);
-
-    el.combinedRangeBox.innerHTML = `
-      <div class="range-line">${Math.round(convertForDisplay(lo68))}${unitSuffix()} – ${Math.round(convertForDisplay(hi68))}${unitSuffix()}</div>
-      <p class="range-note">
-        mediana do modelo combinado: ${fmtTemp(median)} · faixa cobre ~68% dos
-        ${values.length} cenários combinados, com peso por confiabilidade (GFS pesa pouco,
-        fontes locais de alta resolução${currentCity.hasNws ? " e NWS oficial" : ""} pesam mais)
-      </p>
-      ${memberResult.addedMargin
-        ? `<p class="margin-note">⚠ ${memberResult.observedIsReal ? "a observação real" : "o valor aproximado via modelo"} já passou das previsões e ${memberResult.mode === "min" ? "a madrugada ainda não terminou" : "ainda não é fim de tarde"} — adicionei uma margem extra de incerteza em vez de travar num único valor.</p>`
-        : ""}
-    `;
-
-    // duplica o mesmo range aqui em cima da página, acima do campo
-    // "Cidade" -- ver renderTopRangeSummary().
-    renderTopRangeSummary(memberResult, lo68, hi68);
-  }
-
-  // ---------------------------------------------------------------------
-  // Resumo do topo -- mesmo conteúdo do range combinado (renderCombinedRange),
-  // só que exibido em cima da página, acima do seletor de cidade, pra não
-  // precisar rolar até o painel de clima pra ver a faixa mais provável.
-  // ---------------------------------------------------------------------
+  // Resumo do topo -- faixa mais provável do modelo combinado, mostrada
+  // acima do seletor de cidade (o painel de clima visual foi removido, mas
+  // este resumo continua sendo alimentado pelo mesmo cálculo).
   function renderTopRangeSummary(memberResult, lo68, hi68) {
     if (!el.topRangeSummary || !el.topRangeValue) return;
     if (!memberResult.members.length || lo68 === null || hi68 === null || lo68 === undefined || hi68 === undefined) {
       el.topRangeSummary.style.display = "none";
       return;
     }
-    el.topRangeValue.textContent =
-      `${Math.round(convertForDisplay(lo68))}${unitSuffix()} – ${Math.round(convertForDisplay(hi68))}${unitSuffix()} · ${currentCity.label}`;
+    el.topRangeValue.textContent = `${Math.round(lo68)}°F – ${Math.round(hi68)}°F · ${currentCity.label}`;
     el.topRangeSummary.style.display = "flex";
   }
 
-  function renderCombinedBuckets(memberResult) {
-    const rows = Object.entries(state);
-    if (rows.length === 0) {
-      el.combinedBuckets.innerHTML = `<p class="range-note">Conecte um mercado acima pra ver a probabilidade do modelo por faixa.</p>`;
+  function renderCombinedRange(memberResult) {
+    const members = memberResult.members;
+    if (!members.length) {
+      renderTopRangeSummary(memberResult, null, null);
       return;
     }
-    const withProb = rows
-      .map(([tokenId, row]) => ({
-        tokenId, row,
-        prob: probabilityForBucket(memberResult.members, row.bounds.low, row.bounds.high),
-        onlyGfs: isOnlyGfs(memberResult.members, row.bounds.low, row.bounds.high),
-      }))
-      .filter((r) => r.prob !== null)
-      .sort((a, b) => b.prob - a.prob);
-
-    if (!withProb.length) {
-      el.combinedBuckets.innerHTML = `<p class="range-note">Não consegui casar as faixas do mercado com o formato esperado.</p>`;
-      return;
-    }
-
-    el.combinedBuckets.innerHTML = withProb.slice(0, 6).map(({ row, prob, onlyGfs }) => `
-      <div class="bucket-prob-row">
-        <span class="bp-label">${row.label}</span>
-        <div class="bp-track"><div class="bp-fill" style="width:${Math.min(prob * 100, 100)}%; background:${row.color};"></div></div>
-        <span class="bp-value">${(prob * 100).toFixed(1)}%${onlyGfs ? '<span class="bp-flag">só GFS</span>' : ""}</span>
-      </div>
-    `).join("");
+    const lo68 = weightedPercentile(members, 16);
+    const hi68 = weightedPercentile(members, 84);
+    renderTopRangeSummary(memberResult, lo68, hi68);
   }
 
-  // ---------------------------------------------------------------------
-  // Estatísticas por linha da escada -- três números lado a lado:
-  //   modelo  -> probabilidade que o modelo climático combinado dá pra essa
-  //              faixa (probabilityForBucket sobre weatherMembers.members)
-  //   mercado -> probabilidade implícita no preço que o próprio mercado já
-  //              está cravando pra essa faixa (o ask é, por definição, o
-  //              custo de comprar "sim" -- em cents, que é 0-100%; cai pro
-  //              último negócio se ainda não tiver ask no book)
-  //   média   -> soma dos dois acima dividida por 2 (só quando os dois
-  //              existem)
-  // Chamada tanto quando o clima termina de carregar (renderModelTags, via
-  // refreshWeatherCrossReference) quanto a cada atualização de preço vinda
-  // do websocket (renderRow), pra nunca ficar com um dos dois lados
-  // desatualizado.
-  // ---------------------------------------------------------------------
   function updateRowStatsTag(tokenId) {
     const row = state[tokenId];
     const tagEl = document.getElementById(`modeltag-${tokenId}`);
@@ -3348,19 +1767,7 @@
 
   function refreshWeatherCrossReference() {
     if (!weatherMembers) return;
-    renderCombinedBuckets(weatherMembers);
     renderModelTags(weatherMembers);
-  }
-
-  // Troca só a unidade de exibição (°F/°C) sem rebuscar nada na rede --
-  // reusa os dados já carregados em weatherMembers e redesenha os cards.
-  // As probabilidades por faixa (bp-value) não mudam, pois a comparação
-  // com o modelo já é feita inteiramente em °F por baixo dos panos.
-  function rerenderWeatherDisplay() {
-    if (!weatherMembers) return;
-    renderWeatherCurrent(weatherMembers.sources);
-    renderWeatherGrid(weatherMembers.sources, weatherMembers.isToday, weatherMembers.mode);
-    renderCombinedRange(weatherMembers);
   }
 
   async function loadWeather(offsetDays) {
@@ -3369,10 +1776,6 @@
     const requestedCity = currentCity;
     const requestedMode = extremeMode;
     const requestedOffset = offsetDays;
-    el.refreshWeatherBtn.disabled = true;
-    el.refreshWeatherBtn.textContent = "carregando…";
-    el.weatherUpdated.textContent = "buscando GFS ensemble, alta resolução, ECMWF" +
-      (requestedCity.hasNws ? ", NWS oficial e observação…" : "…");
 
     const isToday = requestedOffset === 0;
     const dateStr = cityDateStr(requestedOffset);
@@ -3380,39 +1783,20 @@
 
     try {
       const sources = await gatherWeatherSources(dateStr, requestedMode);
-      // se a cidade, o modo (máxima/mínima) ou o dia mudou enquanto essa
-      // busca estava em voo, descarta o resultado -- ele é pra outra combinação.
       if (requestedCity.key !== currentCity.key || requestedMode !== extremeMode || requestedOffset !== dayOffset) return;
 
       const memberResult = buildMemberList(sources, isToday, localHour, requestedMode);
       weatherMembers = { ...memberResult, sources, isToday, dateStr, mode: requestedMode };
 
-      renderWeatherCurrent(sources);
-      renderWeatherGrid(sources, isToday, requestedMode);
       renderCombinedRange(weatherMembers);
       refreshWeatherCrossReference();
-
-      const extremeWord = requestedMode === "min" ? "mínima" : "máxima";
-      const dayWord = isToday ? " (hoje)" : requestedOffset === 1 ? " (amanhã)" : ` (+${requestedOffset} dias)`;
-      el.weatherUpdated.textContent =
-        `${memberResult.members.length} cenário(s) combinados · atualizado às ${new Date().toLocaleTimeString("pt-BR")} · ${extremeWord} prevista para ${dateStr}${dayWord} · ${currentCity.label}`;
     } catch (err) {
       console.error("Falha ao carregar previsão do tempo:", err);
-      if (requestedCity.key === currentCity.key && requestedMode === extremeMode && requestedOffset === dayOffset) {
-        el.weatherUpdated.textContent = "Não consegui carregar a previsão agora. Tente 'atualizar' de novo.";
-      }
     } finally {
       weatherLoading = false;
-      el.refreshWeatherBtn.disabled = false;
-      el.refreshWeatherBtn.textContent = "atualizar";
     }
   }
 
-  el.refreshWeatherBtn.addEventListener("click", () => loadWeather(dayOffset));
-
-  // ==========================================================================
-  // PARTE 2 — ESTADO + RENDER
-  // ==========================================================================
   function buildState(options) {
     const sorted = [...options].sort((a, b) => parseBucketLow(a.label) - parseBucketLow(b.label));
     const n = sorted.length;
@@ -3427,22 +1811,14 @@
         updatedAt: null,
         color: colorForRank(t),
         order: i,
-        selected: true, // por padrão todas entram na checagem de arbitragem
-        bounds: parseBucketBounds(o.label), // {low, high} -- só pra cruzar com o modelo climático
+        selected: true,
+        bounds: parseBucketBounds(o.label),
       };
     });
     return next;
   }
 
-  // ---------------------------------------------------------------------
-  // Abas "Todas / Selecionadas" -- filtro de visualização da escada,
-  // independente da lógica de arbitragem (que já usa row.selected pra
-  // decidir o que entra na soma). A aba só esconde/mostra linhas via CSS
-  // (.rows.filter-selected), então não precisa re-renderizar a escada
-  // inteira toda vez que o usuário marca/desmarca uma faixa -- só alterna
-  // a classe e atualiza os contadores dos botões.
-  // ---------------------------------------------------------------------
-  let ladderViewMode = "all"; // "all" | "selected"
+  let ladderViewMode = "all";
 
   function updateViewTabCounts() {
     if (!el.tabAll || !el.tabSelected) return;
@@ -3480,7 +1856,7 @@
 
   function renderSkeleton() {
     el.rows.innerHTML = "";
-    setLadderViewMode("all"); // nova conexão sempre começa mostrando todas as faixas
+    setLadderViewMode("all");
     const ordered = Object.entries(state).sort((a, b) => a[1].order - b[1].order);
     for (const [tokenId, row] of ordered) {
       const rowEl = document.createElement("div");
@@ -3508,7 +1884,7 @@
         renderArbitrage();
       });
       el.rows.appendChild(rowEl);
-      updateRowStatsTag(tokenId); // já preenche modelo/mercado/média com o que tiver disponível
+      updateRowStatsTag(tokenId);
     }
     el.ladderSection.classList.add("show");
     el.summaryBox.style.display = "block";
@@ -3535,7 +1911,7 @@
     rowEl.querySelector(".upd-text").textContent = row.updatedAt
       ? `atualizado às ${row.updatedAt.toLocaleTimeString("pt-BR")}`
       : "aguardando book…";
-    updateRowStatsTag(tokenId); // preço mudou -- atualiza mercado/média junto
+    updateRowStatsTag(tokenId);
   }
 
   function fmtUSD(v) {
@@ -3548,26 +1924,6 @@
       .sort((a, b) => a[1].order - b[1].order);
   }
 
-  // ---------------------------------------------------------------------
-  // TAXA DA PLATAFORMA (taker fee) -- desde 2026 a Polymarket cobra uma
-  // taxa de "taker" (ordem que cruza o book, que é exatamente como esta
-  // ferramenta compra pelo ask) seguindo a fórmula oficial:
-  //
-  //   taxa_por_share = feeRate × preço × (1 − preço)
-  //
-  // feeRate varia por categoria (weather/economics/culture ≈ 0.05, sports
-  // ≈ 0.03, politics/finance/tech ≈ 0.04, crypto ≈ 0.07, geopolitics = 0).
-  // É uma curva em sino: pesa mais perto de 50¢ e quase nada perto de
-  // 1¢/99¢. Ordens "maker" (limitadas, paradas no book) pagam 0% -- esta
-  // ferramenta assume que você está tirando liquidez (comprando a
-  // mercado), que é o cenário realista pra travar uma arbitragem antes que
-  // o preço se mova.
-  //
-  // effectiveCost() devolve quanto realmente custa comprar 1 share "sim"
-  // daquela faixa, já com a taxa embutida -- é esse número, e não o ask
-  // bruto, que entra na soma que decide se existe arbitragem (< 100¢) e no
-  // cálculo de lucro/ROI.
-  // ---------------------------------------------------------------------
   function effectiveCost(price, feeRatePct) {
     if (price === null || price === undefined || Number.isNaN(price)) return price;
     const feeRate = (feeRatePct || 0) / 100;
@@ -3617,7 +1973,6 @@
       return;
     }
 
-    // sumEffective < 1 com todas as faixas selecionadas tendo ask -> existe arbitragem líquida de taxa
     const capital = Math.max(parseFloat(el.capitalInput.value) || 0, 0);
     el.summaryNote.classList.add("good");
     el.summaryNote.textContent =
@@ -3671,9 +2026,6 @@
   el.capitalInput.addEventListener("input", renderArbitrage);
   el.feeInput.addEventListener("input", renderArbitrage);
 
-  // ==========================================================================
-  // PARTE 3 — MENSAGENS DO WEBSOCKET
-  // ==========================================================================
   function applyBook(msg) {
     const row = state[msg.asset_id];
     if (!row) return;
@@ -3720,16 +2072,11 @@
       case "price_change": applyPriceChange(msg); break;
       case "best_bid_ask": applyBestBidAsk(msg); break;
       case "last_trade_price": applyLastTrade(msg); break;
-      // tick_size_change, new_market, market_resolved: não mudam o preço
-      // mostrado aqui, então são ignorados.
       default: break;
     }
   }
 
   function handleMessage(raw) {
-    // O servidor às vezes manda um objeto único, às vezes uma LISTA de
-    // objetos de uma vez (principalmente logo após a inscrição, quando
-    // despeja o "book" de vários tokens juntos). Aceita os dois formatos.
     let msg;
     try {
       msg = JSON.parse(raw);
@@ -3744,9 +2091,6 @@
     renderArbitrage();
   }
 
-  // ==========================================================================
-  // PARTE 4 — CONEXÃO WEBSOCKET (inscrição, keepalive, reconexão)
-  // ==========================================================================
   function stopTimers() {
     if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
@@ -3763,8 +2107,6 @@
         type: "market",
         custom_feature_enabled: true,
       }));
-      // keepalive de aplicação, além do ping/pong nativo do protocolo
-      // websocket (que o navegador já responde sozinho).
       keepaliveTimer = setInterval(() => {
         if (ws && ws.readyState === WebSocket.OPEN) ws.send("PING");
       }, KEEPALIVE_INTERVAL_MS);
@@ -3775,8 +2117,6 @@
       try {
         handleMessage(event.data);
       } catch (err) {
-        // erro ao processar UMA mensagem não deve derrubar a conexão --
-        // só loga no console e segue escutando.
         console.error("Erro ao processar mensagem:", err);
       }
     };
@@ -3792,14 +2132,10 @@
     };
 
     ws.onerror = () => {
-      // onclose é chamado logo em seguida, a reconexão acontece lá
       setStatus("down", "erro de conexão");
     };
   }
 
-  // fecha a conexão atual (se houver) sem tocar nos textos de status --
-  // usado tanto pelo botão "Encerrar" quanto internamente antes de abrir
-  // uma nova conexão pra outra cidade/extremo/dia.
   function closeExistingConnection() {
     intentionalClose = true;
     stopTimers();
@@ -3817,16 +2153,13 @@
     el.disconnectBtn.style.display = "none";
   }
 
-  // ==========================================================================
-  // PARTE 5 — ORQUESTRAÇÃO (form de conexão + modo manual)
-  // ==========================================================================
   async function startWithOptions(options) {
-    closeExistingConnection(); // encerra qualquer conexão anterior antes de trocar de mercado
+    closeExistingConnection();
     state = buildState(options);
     renderSkeleton();
     renderArbitrage();
-    refreshWeatherCrossReference(); // se o clima já carregou, cruza na hora
-    refreshOwnModelCrossReference(); // idem para o nosso modelo de persistência
+    refreshWeatherCrossReference();
+    refreshOwnModelCrossReference();
 
     intentionalClose = false;
     el.connectBtn.disabled = true;
@@ -3836,11 +2169,6 @@
     connectWebSocket(tokenIds);
   }
 
-  // Busca o evento pro slug informado e conecta -- usado tanto pelo submit
-  // manual do form quanto pela reconexão automática ao trocar cidade,
-  // extremo ou dia. Um contador de sequência garante que, se o usuário
-  // mudar os seletores de novo enquanto uma busca anterior ainda está em
-  // voo, o resultado desatualizado seja simplesmente descartado.
   let connectSeq = 0;
   async function connectWithSlug(slug) {
     slug = (slug || "").trim();
@@ -3856,7 +2184,7 @@
     el.connectBtn.textContent = "Buscando…";
     try {
       const options = await fetchEventYesTokens(slug);
-      if (mySeq !== connectSeq) return; // outra troca de seletor já iniciou uma busca mais nova
+      if (mySeq !== connectSeq) return;
       showInfo(`${options.length} faixa(s) encontrada(s). Abrindo o websocket…`);
       await startWithOptions(options);
     } catch (err) {
@@ -3897,17 +2225,12 @@
     if (ws) ws.close();
   });
 
-  // inicialização: popula os seletores de cidade e dia, aplica os textos da
-  // cidade padrão, gera o slug inicial, carrega a previsão do tempo e já
-  // conecta automaticamente no mercado padrão (Miami, máxima, hoje) --
-  // não é preciso clicar em "Conectar" na primeira vez nem depois de trocar
-  // cidade/extremo/dia, a reconexão acontece sozinha.
   populateCitySelect();
   populateDaySelect();
   applyCityUI();
   updateSlugInput();
   renderCityClocks();
-  setInterval(renderCityClocks, 1000); // hora local de cada cidade, sempre em dia
+  setInterval(renderCityClocks, 1000);
   loadWeather(dayOffset);
   loadOwnModel();
   connectWithSlug(el.slugInput.value);
