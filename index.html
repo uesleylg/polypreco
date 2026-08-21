@@ -396,7 +396,7 @@
 
   <div class="weather" id="ownModelSection">
     <div class="weather-head">
-      <h2>Persistência histórica — KMIA</h2>
+      <h2 id="ownModelHeading">Persistência histórica — KMIA</h2>
       <div class="weather-controls">
         <button type="button" class="btn-ghost" id="refreshOwnModelBtn">atualizar</button>
       </div>
@@ -512,13 +512,17 @@
   ];
 
   const CITIES = {
-    miami: { key: "miami", label: "Miami", slugName: "miami", stationLabel: "KMIA", lat: 25.7959, lon: -80.2870, tz: "America/New_York", hasNws: true, areaNote: "numa área de brisa marítima como Miami", defaultUnit: "F", defaultExtreme: "max" },
+    miami: { key: "miami", label: "Miami", slugName: "miami", stationLabel: "KMIA", lat: 25.7959, lon: -80.2870, tz: "America/New_York", hasNws: true, areaNote: "numa área de brisa marítima como Miami", defaultUnit: "F", defaultExtreme: "max", twcStation: "KMIA:9:US", larguraFaixa: 2 },
     seoul: { key: "seoul", label: "Seul", slugName: "seoul", stationLabel: "RKSI", lat: 37.5665, lon: 126.9780, tz: "Asia/Seoul", hasNws: false, areaNote: "numa área urbana continental como Seul", defaultUnit: "C", defaultExtreme: "max" },
     nyc: { key: "nyc", label: "Nova York", slugName: "nyc", stationLabel: "KLGA", lat: 40.7769, lon: -73.8740, tz: "America/New_York", hasNws: true, areaNote: "numa área costeira urbana como Nova York", defaultUnit: "F", defaultExtreme: "min" },
-    singapore: { key: "singapore", label: "Singapura", slugName: "singapore", stationLabel: "WSSS", lat: 1.3644, lon: 103.9915, tz: "Asia/Singapore", hasNws: false, areaNote: "numa área equatorial costeira como Singapura", defaultUnit: "C", defaultExtreme: "max" },
+    singapore: { key: "singapore", label: "Singapura", slugName: "singapore", stationLabel: "WSSS", lat: 1.3644, lon: 103.9915, tz: "Asia/Singapore", hasNws: false, areaNote: "numa área equatorial costeira como Singapura", defaultUnit: "C", defaultExtreme: "max", twcStation: "WSSS:9:SG", larguraFaixa: 1 },
     london: { key: "london", label: "Londres", slugName: "london", stationLabel: "EGLL", lat: 51.4700, lon: -0.4543, tz: "Europe/London", hasNws: false, areaNote: "numa área urbana de clima marítimo temperado como Londres", defaultUnit: "C", defaultExtreme: "max" },
     sanfrancisco: { key: "sanfrancisco", label: "São Francisco", slugName: "san-francisco", stationLabel: "KSFO", lat: 37.6213, lon: -122.3790, tz: "America/Los_Angeles", hasNws: true, areaNote: "numa área de brisa marítima e neblina costeira como São Francisco", defaultUnit: "F", defaultExtreme: "max" },
   };
+  // Cidades sem "twcStation" não têm o painel "Persistência histórica"
+  // disponível ainda (a Weather Company API só está mapeada pra Miami e
+  // Singapura por enquanto) -- o painel mostra um aviso nesse caso, em vez
+  // de tentar buscar dados de uma estação que não existe.
   const DEFAULT_CITY_KEY = "miami";
 
   const OPEN_METEO_ENSEMBLE_API = "https://ensemble-api.open-meteo.com/v1/ensemble";
@@ -534,30 +538,28 @@
   const EXTREME_CUTOFF_HOUR = { max: 17, min: 8 };
 
   const TWC_API_KEY = "f6d2efe5720d47ea92efe5720df7eaa8";
-  const TWC_LOCATION_ID = "KMIA:9:US";
   const TWC_UNITS = "e";
-  const TWC_TZ = "America/New_York";
   const TWC_N_DIAS_HISTORICO = 3;
   const TWC_DECAIMENTO_PESO = 0.6;
-  const TWC_LARGURA_FAIXA = 2;
+  const TWC_LARGURA_FAIXA = 2; // fallback: só usado se a cidade não definir "larguraFaixa" em CITIES
   const TWC_DIRECOES_MARITIMAS = new Set(["E", "ENE", "ESE", "SE", "SSE"]);
   const TWC_INDICE_NUVENS = { CLR: 0, SKC: 0, FEW: 1, SCT: 2, BKN: 3, OVC: 4, VV: 4 };
   const TWC_INICIO_CONFIANCA_OBSERVADO = 12;
   const TWC_FIM_CONFIANCA_OBSERVADO = 18;
   const TWC_SIGMA_ERRO = 1.8;
 
-  function twcHistUrl(dateStr) {
-    return `https://api.weather.com/v1/location/${TWC_LOCATION_ID}/observations/historical.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}&startDate=${dateStr}&endDate=${dateStr}`;
+  function twcHistUrl(dateStr, station) {
+    return `https://api.weather.com/v1/location/${station}/observations/historical.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}&startDate=${dateStr}&endDate=${dateStr}`;
   }
-  function twcCurrentUrl() {
-    return `https://api.weather.com/v1/location/${TWC_LOCATION_ID}/observations/current.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}`;
+  function twcCurrentUrl(station) {
+    return `https://api.weather.com/v1/location/${station}/observations/current.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}`;
   }
-  function twcTimeseriesUrl(hours) {
-    return `https://api.weather.com/v1/location/${TWC_LOCATION_ID}/observations/timeseries.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}&hours=${hours}`;
+  function twcTimeseriesUrl(hours, station) {
+    return `https://api.weather.com/v1/location/${station}/observations/timeseries.json?apiKey=${TWC_API_KEY}&units=${TWC_UNITS}&hours=${hours}`;
   }
 
-  async function twcFetchHistorico(dateStr) {
-    const resp = await fetch(twcHistUrl(dateStr));
+  async function twcFetchHistorico(dateStr, station) {
+    const resp = await fetch(twcHistUrl(dateStr, station));
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     return data.observations || [];
@@ -573,8 +575,8 @@
     return { valid_time_gmt: horario, temp, clds: bruto.clds, wspd: wspd ?? null, wdir_cardinal: bruto.wdir_cardinal ?? null };
   }
 
-  async function twcFetchRecentes(hours) {
-    const resp = await fetch(twcTimeseriesUrl(hours));
+  async function twcFetchRecentes(hours, station) {
+    const resp = await fetch(twcTimeseriesUrl(hours, station));
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     const brutos = data.observations;
@@ -582,8 +584,8 @@
     return brutos.map(twcNormalizeObs).filter(Boolean);
   }
 
-  async function twcFetchAtual() {
-    const resp = await fetch(twcCurrentUrl());
+  async function twcFetchAtual(station) {
+    const resp = await fetch(twcCurrentUrl(station));
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     let bruto = null;
@@ -593,19 +595,19 @@
     return bruto ? twcNormalizeObs(bruto) : null;
   }
 
-  function twcHoraDecimal(tsSeconds) {
+  function twcHoraDecimal(tsSeconds, tz) {
     const date = new Date(tsSeconds * 1000);
-    const parts = new Intl.DateTimeFormat("en-US", { timeZone: TWC_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
     const map = {};
     parts.forEach((p) => { map[p.type] = p.value; });
     return { hora: parseInt(map.hour, 10) + parseInt(map.minute, 10) / 60, date };
   }
 
-  function twcParaSerieCompleta(observations) {
+  function twcParaSerieCompleta(observations, tz) {
     const serie = [];
     for (const o of observations) {
       if (o.temp === undefined || o.temp === null) continue;
-      const { hora, date } = twcHoraDecimal(o.valid_time_gmt);
+      const { hora, date } = twcHoraDecimal(o.valid_time_gmt, tz);
       serie.push({
         hora, temp: o.temp,
         nuvem_idx: Object.prototype.hasOwnProperty.call(TWC_INDICE_NUVENS, o.clds) ? TWC_INDICE_NUVENS[o.clds] : null,
@@ -703,18 +705,18 @@
     return a * verticeX * verticeX + b * verticeX + c;
   }
 
-  function twcDateStr(agora, kDiasAtras) {
+  function twcDateStr(agora, kDiasAtras, tz) {
     const d = new Date(agora.getTime() - kDiasAtras * 86400000);
-    return d.toLocaleDateString("en-CA", { timeZone: TWC_TZ }).replace(/-/g, "");
+    return d.toLocaleDateString("en-CA", { timeZone: tz }).replace(/-/g, "");
   }
 
-  async function twcBuscarDiasAnteriores(n, agora) {
+  async function twcBuscarDiasAnteriores(n, agora, station, tz) {
     const resultado = [];
     for (let k = n; k >= 1; k--) {
-      const dateStr = twcDateStr(agora, k);
+      const dateStr = twcDateStr(agora, k, tz);
       let obs = [];
-      try { obs = await twcFetchHistorico(dateStr); } catch (err) { console.error(`Falha ao buscar histórico TWC ${dateStr}:`, err); }
-      resultado.push({ dias_atras: k, serie: twcParaSerieCompleta(obs) });
+      try { obs = await twcFetchHistorico(dateStr, station); } catch (err) { console.error(`Falha ao buscar histórico TWC ${dateStr}:`, err); }
+      resultado.push({ dias_atras: k, serie: twcParaSerieCompleta(obs, tz) });
     }
     return resultado;
   }
@@ -752,7 +754,14 @@
   }
 
   function twcFaixaDe(temp, largura) {
+    // largura=1 -> mercado de GRAU EXATO (ex.: Singapura na Polymarket):
+    // o bucket "91°F" cobre [91, 92) por PISO (floor), não arredondamento
+    // pro mais próximo -- 91.5 e 91.8 caem no mesmo bucket "91°F".
     largura = largura || TWC_LARGURA_FAIXA;
+    if (largura === 1) {
+      const t = Math.floor(temp);
+      return `${t}°F`;
+    }
     const t = Math.round(temp);
     const base = t - (((t % largura) + largura) % largura);
     return `${base}-${base + largura - 1}°F`;
@@ -760,6 +769,12 @@
 
   function twcFaixaVizinhaMaisProvavel(previsto, largura) {
     largura = largura || TWC_LARGURA_FAIXA;
+    if (largura === 1) {
+      const base = Math.floor(previsto);
+      const fracao = previsto - base;
+      const vizinha = fracao >= 0.5 ? base + 1 : base - 1;
+      return `${vizinha}°F`;
+    }
     const t = Math.round(previsto);
     const base = t - (((t % largura) + largura) % largura);
     const fracao = (previsto - base) / largura;
@@ -783,28 +798,28 @@
     return normalCdf(high + 0.5, estimativa, sigma) - normalCdf(low - 0.5, estimativa, sigma);
   }
 
-  async function twcPrever(agora) {
-    const hojeStr = twcDateStr(agora, 0);
-    const { hora: horaAtual } = twcHoraDecimal(Math.floor(agora.getTime() / 1000));
+  async function twcPrever(agora, station, tz) {
+    const hojeStr = twcDateStr(agora, 0, tz);
+    const { hora: horaAtual } = twcHoraDecimal(Math.floor(agora.getTime() / 1000), tz);
 
-    const dias = await twcBuscarDiasAnteriores(TWC_N_DIAS_HISTORICO, agora);
+    const dias = await twcBuscarDiasAnteriores(TWC_N_DIAS_HISTORICO, agora, station, tz);
     const serieOntem = (dias.find((d) => d.dias_atras === 1) || { serie: [] }).serie;
 
     let obsHoje = [];
-    try { obsHoje = await twcFetchHistorico(hojeStr); } catch (err) { console.error("Falha ao buscar histórico de hoje TWC:", err); }
+    try { obsHoje = await twcFetchHistorico(hojeStr, station); } catch (err) { console.error("Falha ao buscar histórico de hoje TWC:", err); }
 
     let recentes = [];
-    try { recentes = await twcFetchRecentes(8); } catch (err) { console.error("Falha ao buscar timeseries TWC:", err); }
+    try { recentes = await twcFetchRecentes(8, station); } catch (err) { console.error("Falha ao buscar timeseries TWC:", err); }
     const existentes = new Set(obsHoje.map((o) => o.valid_time_gmt));
     let novas = recentes.filter((o) => !existentes.has(o.valid_time_gmt));
     if (!recentes.length) {
       let atual = null;
-      try { atual = await twcFetchAtual(); } catch (err) { console.error("Falha ao buscar condição atual TWC:", err); }
+      try { atual = await twcFetchAtual(station); } catch (err) { console.error("Falha ao buscar condição atual TWC:", err); }
       if (atual && !existentes.has(atual.valid_time_gmt)) novas = [atual];
     }
     obsHoje = obsHoje.concat(novas);
 
-    const serieHojeCompleta = twcParaSerieCompleta(obsHoje);
+    const serieHojeCompleta = twcParaSerieCompleta(obsHoje, tz);
     const serieHoje = serieHojeCompleta.filter((p) => p.hora <= horaAtual);
 
     const pesosDias = twcCalcularPesosDias(dias, TWC_DECAIMENTO_PESO);
@@ -851,6 +866,7 @@
 
   const elOwn = {
     section: document.getElementById("ownModelSection"),
+    heading: document.getElementById("ownModelHeading"),
     current: document.getElementById("ownModelCurrent"),
     badges: document.getElementById("ownModelBadges"),
     canvas: document.getElementById("ownModelCanvas"),
@@ -997,13 +1013,23 @@
       return;
     }
     const { estimativa } = ownModel;
+    const larguraAtual = currentCity.larguraFaixa || TWC_LARGURA_FAIXA;
     const rows = Object.entries(state);
     if (!rows.length) {
-      const base = Math.round(estimativa) - (Math.round(estimativa) % TWC_LARGURA_FAIXA);
-      const faixasGenericas = [-2, 0, 2].map((offset) => {
-        const low = base + offset, high = low + TWC_LARGURA_FAIXA - 1;
-        return { label: `${low}-${high}°F`, prob: twcProbabilidadeFaixa(estimativa, low, high, TWC_SIGMA_ERRO) };
-      });
+      let faixasGenericas;
+      if (larguraAtual === 1) {
+        const base = Math.floor(estimativa);
+        faixasGenericas = [-1, 0, 1].map((offset) => {
+          const low = base + offset, high = low;
+          return { label: `${low}°F`, prob: twcProbabilidadeFaixa(estimativa, low, high, TWC_SIGMA_ERRO) };
+        });
+      } else {
+        const base = Math.round(estimativa) - (Math.round(estimativa) % larguraAtual);
+        faixasGenericas = [-2, 0, 2].map((offset) => {
+          const low = base + offset, high = low + larguraAtual - 1;
+          return { label: `${low}-${high}°F`, prob: twcProbabilidadeFaixa(estimativa, low, high, TWC_SIGMA_ERRO) };
+        });
+      }
       elOwn.buckets.innerHTML = faixasGenericas.map(({ label, prob }) => `
         <div class="bucket-prob-row">
           <span class="bp-label">${label}</span>
@@ -1051,8 +1077,9 @@
       ${serieOntem.length ? ` · máx. de ontem: ${Math.max(...serieOntem.map((p) => p.temp)).toFixed(0)}°F` : ""}</span>
     `;
 
-    const faixa1 = twcFaixaDe(estimativa);
-    const faixa2 = twcFaixaVizinhaMaisProvavel(estimativa);
+    const larguraAtual = currentCity.larguraFaixa || TWC_LARGURA_FAIXA;
+    const faixa1 = twcFaixaDe(estimativa, larguraAtual);
+    const faixa2 = twcFaixaVizinhaMaisProvavel(estimativa, larguraAtual);
     elOwn.badges.innerHTML = `
       <span class="own-badge primary"><span class="own-badge-tag">principal</span>${faixa1}</span>
       <span class="own-badge hedge"><span class="own-badge-tag">hedge</span>${faixa2}</span>
@@ -1075,12 +1102,34 @@
   let ownModelLoading = false;
   async function loadOwnModel() {
     if (ownModelLoading) return;
+
+    if (elOwn.heading) elOwn.heading.textContent = `Persistência histórica — ${currentCity.stationLabel}`;
+
+    // Cidade sem estação mapeada na Weather Company API: mostra aviso e
+    // não tenta buscar nada (evita erro de "location not found").
+    if (!currentCity.twcStation) {
+      ownModel = null;
+      elOwn.current.innerHTML = `<span class="temp na">—</span><span class="meta">modelo de persistência ainda não disponível pra ${currentCity.label}</span>`;
+      elOwn.badges.innerHTML = "";
+      if (elOwn.legend) elOwn.legend.innerHTML = "";
+      const ctx = elOwn.canvas ? elOwn.canvas.getContext("2d") : null;
+      if (ctx) ctx.clearRect(0, 0, elOwn.canvas.width, elOwn.canvas.height);
+      elOwn.details.innerHTML = "";
+      if (elOwn.buckets) {
+        elOwn.buckets.innerHTML = `<p class="range-note">Este painel ainda só cobre Miami (KMIA) e Singapura (WSSS). Conecte um mercado de outra cidade acima normalmente -- só a persistência histórica própria fica indisponível.</p>`;
+      }
+      elOwn.updated.textContent = `Estação da Weather Company ainda não mapeada pra ${currentCity.label}.`;
+      return;
+    }
+
     ownModelLoading = true;
     if (elOwn.refreshBtn) { elOwn.refreshBtn.disabled = true; elOwn.refreshBtn.textContent = "carregando…"; }
     elOwn.updated.textContent = "buscando histórico, condição atual e tendência…";
+    const requestedCity = currentCity;
     try {
       const agora = new Date();
-      const resultado = await twcPrever(agora);
+      const resultado = await twcPrever(agora, requestedCity.twcStation, requestedCity.tz);
+      if (requestedCity.key !== currentCity.key) return; // cidade trocou enquanto buscava
       if (!resultado) {
         elOwn.current.innerHTML = `<span class="temp na">—</span><span class="meta">dados insuficientes pra prever ainda hoje</span>`;
         elOwn.updated.textContent = "Sem dados suficientes de hoje pra calcular uma estimativa.";
@@ -1088,9 +1137,10 @@
       }
       ownModel = resultado;
       renderOwnModel();
-      elOwn.updated.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")} · estação ${TWC_LOCATION_ID}`;
+      elOwn.updated.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")} · estação ${requestedCity.twcStation}`;
     } catch (err) {
       console.error("Falha ao carregar o nosso modelo:", err);
+      if (requestedCity.key !== currentCity.key) return;
       elOwn.updated.textContent =
         `Não consegui buscar os dados da Weather Company API (${err.message}). ` +
         `Se for erro de CORS no console do navegador, essa API pode não liberar acesso direto do browser -- ` +
@@ -1277,6 +1327,7 @@
     renderCityClocks();
     weatherMembers = null;
     loadWeather(dayOffset);
+    loadOwnModel();
     connectWithSlug(el.slugInput.value);
   });
 
