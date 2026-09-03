@@ -519,11 +519,12 @@
     singapore: { key: "singapore", label: "Singapura", slugName: "singapore", stationLabel: "WSSS", lat: 1.3644, lon: 103.9915, tz: "Asia/Singapore", hasNws: false, areaNote: "numa área equatorial costeira como Singapura", defaultUnit: "C", defaultExtreme: "max", twcStation: "WSSS:9:SG", larguraFaixa: 1 },
     london: { key: "london", label: "Londres", slugName: "london", stationLabel: "EGLL", lat: 51.4700, lon: -0.4543, tz: "Europe/London", hasNws: false, areaNote: "numa área urbana de clima marítimo temperado como Londres", defaultUnit: "C", defaultExtreme: "max" },
     sanfrancisco: { key: "sanfrancisco", label: "São Francisco", slugName: "san-francisco", stationLabel: "KSFO", lat: 37.6213, lon: -122.3790, tz: "America/Los_Angeles", hasNws: true, areaNote: "numa área de brisa marítima e neblina costeira como São Francisco", defaultUnit: "F", defaultExtreme: "max" },
+    shanghai: { key: "shanghai", label: "Xangai", slugName: "shanghai", stationLabel: "ZSSS", lat: 31.1979, lon: 121.3364, tz: "Asia/Shanghai", hasNws: false, areaNote: "numa área urbana costeira subtropical como Xangai", defaultUnit: "C", defaultExtreme: "max", twcStation: "ZSSS:9:CN", larguraFaixa: 1 },
   };
   // Cidades sem "twcStation" não têm o painel "Persistência histórica"
-  // disponível ainda (a Weather Company API só está mapeada pra Miami e
-  // Singapura por enquanto) -- o painel mostra um aviso nesse caso, em vez
-  // de tentar buscar dados de uma estação que não existe.
+  // disponível ainda (a Weather Company API só está mapeada pra Miami,
+  // Singapura e Xangai por enquanto) -- o painel mostra um aviso nesse caso,
+  // em vez de tentar buscar dados de uma estação que não existe.
   const DEFAULT_CITY_KEY = "miami";
 
   const OPEN_METEO_ENSEMBLE_API = "https://ensemble-api.open-meteo.com/v1/ensemble";
@@ -911,7 +912,7 @@
   // Estimativa/sigma do nosso modelo convertidos pra Fahrenheit, pra poder
   // cruzar com row.bounds (que ficam sempre em F, ver parseBucketBounds).
   // O display (gráfico, badges, "máx. de ontem") continua na unidade nativa
-  // da estação (F pra Miami, C pra Singapura).
+  // da estação (F pra Miami, C pra Singapura/Xangai).
   function ownModelEstimativaF() {
     if (!ownModel) return null;
     return twcParaF(ownModel.estimativa, ownModel.unit);
@@ -1170,7 +1171,7 @@
       if (ctx) ctx.clearRect(0, 0, elOwn.canvas.width, elOwn.canvas.height);
       elOwn.details.innerHTML = "";
       if (elOwn.buckets) {
-        elOwn.buckets.innerHTML = `<p class="range-note">Este painel ainda só cobre Miami (KMIA, °F) e Singapura (WSSS, °C). Conecte um mercado de outra cidade acima normalmente -- só a persistência histórica própria fica indisponível.</p>`;
+        elOwn.buckets.innerHTML = `<p class="range-note">Este painel ainda só cobre Miami (KMIA, °F), Singapura (WSSS, °C) e Xangai (ZSSS, °C). Conecte um mercado de outra cidade acima normalmente -- só a persistência histórica própria fica indisponível.</p>`;
       }
       elOwn.updated.textContent = `Estação da Weather Company ainda não mapeada pra ${currentCity.label}.`;
       return;
